@@ -1,0 +1,31 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "点要素" },
+      "geometry": { "type": "Point", "coordinates": [116.4, 39.9] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "线要素" },
+      "geometry": { "type": "LineString", "coordinates": [[116.3, 39.8], [116.5, 40.0]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "有效面" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [116.35, 39.85],
+            [116.45, 39.85],
+            [116.45, 39.95],
+            [116.35, 39.95],
+            [116.35, 39.85]
+          ]
+        ]
+      }
+    }
+  ]
+}

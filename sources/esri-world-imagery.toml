@@ -1,0 +1,12 @@
+id = "esri-world-imagery"
+name = "Esri 全球影像"
+group = "Esri"
+url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+datum = "WGS84"
+format = "jpeg"
+zoom = [0, 19]
+attribution = "Powered by Esri"
+notice = "请遵守 Esri 服务条款。"
+
+[limits]
+concurrency = 48

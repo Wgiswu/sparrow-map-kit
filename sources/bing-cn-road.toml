@@ -1,0 +1,13 @@
+id = "bing-cn-road"
+name = "必应（中国）矢量图"
+group = "必应"
+url = "https://t{s}.dynamic.tiles.ditu.live.com/comp/ch/{quadkey}?mkt=zh-cn&n=z&it=G,TW,L&og=503&cstl=rd"
+subdomains = ["0", "1"]
+datum = "GCJ02"
+format = "png"
+zoom = [1, 19]
+attribution = "© Microsoft Bing Maps"
+notice = "仅供个人学习研究，禁止商用。"
+
+[limits]
+concurrency = 48

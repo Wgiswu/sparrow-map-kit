@@ -1,0 +1,57 @@
+[package]
+name = "smk-tiles"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+specta = [
+    "smk-core/specta",
+    "smk-geo/specta",
+    "smk-net/specta",
+    "smk-store/specta",
+    "smk-jobs/specta",
+    "dep:specta",
+]
+
+[dependencies]
+smk-core = { workspace = true }
+smk-geo = { workspace = true }
+smk-net = { workspace = true }
+smk-store = { workspace = true }
+smk-jobs = { workspace = true }
+async-trait = { workspace = true }
+bytes = { workspace = true }
+dashmap = { workspace = true }
+flate2 = { workspace = true }
+http = { workspace = true }
+image = { workspace = true }
+keyring = { workspace = true }
+lru = { workspace = true }
+parking_lot = { workspace = true }
+png = { workspace = true }
+rand = { workspace = true }
+rayon = { workspace = true }
+regex = { workspace = true }
+roaring = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true, optional = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+toml = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+xxhash-rust = { workspace = true }
+
+[dev-dependencies]
+smk-testkit = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
+tracing-subscriber = { workspace = true }

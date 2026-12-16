@@ -1,0 +1,33 @@
+[package]
+name = "smk-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+specta = ["smk-core/specta", "dep:specta"]
+
+[dependencies]
+smk-core = { workspace = true }
+smk-geo = { workspace = true }
+bytes = { workspace = true }
+directories = { workspace = true }
+parking_lot = { workspace = true }
+roaring = { workspace = true }
+rusqlite = { workspace = true }
+rusqlite_migration = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true, optional = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+xxhash-rust = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

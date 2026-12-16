@@ -1,0 +1,13 @@
+id = "osm-standard"
+name = "OpenStreetMap 标准"
+group = "OpenStreetMap"
+url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+datum = "WGS84"
+format = "png"
+zoom = [0, 19]
+attribution = "© OpenStreetMap contributors"
+notice = "OSM 官方瓦片服务禁止批量下载，仅适合小范围预览；大范围请自建瓦片服务或使用其他图源。"
+
+[limits]
+concurrency = 2
+qps = 2

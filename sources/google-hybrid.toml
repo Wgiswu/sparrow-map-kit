@@ -1,0 +1,13 @@
+id = "google-hybrid"
+name = "谷歌 影像 + 注记"
+group = "谷歌"
+url = "https://mt{s}.google.com/maps/vt?lyrs=y&hl=zh-CN&gl=CN&x={x}&y={y}&z={z}"
+subdomains = ["0", "1", "2", "3"]
+datum = "GCJ02"
+format = "jpeg"
+zoom = [0, 20]
+attribution = "© Google Maps"
+notice = "仅供个人学习研究，禁止商用。国内访问通常需要代理（注记可能与影像错位）。"
+
+[limits]
+concurrency = 48

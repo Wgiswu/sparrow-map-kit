@@ -1,0 +1,13 @@
+id = "bing-aerial"
+name = "必应 影像（全球）"
+group = "必应"
+url = "https://ecn.t{s}.tiles.virtualearth.net/tiles/a{quadkey}.jpeg?g=1"
+subdomains = ["0", "1", "2", "3"]
+datum = "WGS84"
+format = "jpeg"
+zoom = [1, 19]
+attribution = "© Microsoft Bing Maps"
+notice = "仅供个人学习研究，禁止商用。"
+
+[limits]
+concurrency = 48

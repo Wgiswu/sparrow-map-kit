@@ -1,0 +1,12 @@
+id = "esri-world-boundaries"
+name = "Esri 全球边界注记（透明叠加）"
+group = "Esri"
+url = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+datum = "WGS84"
+format = "png"
+zoom = [0, 19]
+attribution = "Powered by Esri"
+notice = "请遵守 Esri 服务条款。纯 WGS84 透明边界与地名叠加层，可直接对齐谷歌 / Esri / 必应影像。"
+
+[limits]
+concurrency = 48

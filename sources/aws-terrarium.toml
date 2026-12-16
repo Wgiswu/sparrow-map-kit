@@ -1,0 +1,12 @@
+id = "aws-terrarium"
+name = "AWS 地形高程（Terrarium）"
+group = "开放数据"
+url = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+datum = "WGS84"
+format = "png"
+zoom = [0, 15]
+attribution = "Mapzen / AWS Open Data"
+notice = "DEM 编码：h = R*256 + G + B/256 - 32768"
+
+[limits]
+concurrency = 48

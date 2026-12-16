@@ -1,0 +1,13 @@
+id = "amap-road"
+name = "高德 矢量图"
+group = "高德"
+url = "https://webrd0{s}.is.autonavi.com/appmaptile?x={x}&y={y}&z={z}&lang=zh_cn&size=1&scl=1&style=8"
+subdomains = ["1", "2", "3", "4"]
+datum = "GCJ02"
+format = "png"
+zoom = [3, 18]
+attribution = "© 高德地图"
+notice = "仅供个人学习研究，禁止商用。"
+
+[limits]
+concurrency = 48

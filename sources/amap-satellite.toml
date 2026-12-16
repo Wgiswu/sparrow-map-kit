@@ -1,0 +1,13 @@
+id = "amap-satellite"
+name = "高德 卫星影像"
+group = "高德"
+url = "https://webst0{s}.is.autonavi.com/appmaptile?x={x}&y={y}&z={z}&style=6"
+subdomains = ["1", "2", "3", "4"]
+datum = "GCJ02"
+format = "jpeg"
+zoom = [3, 18]
+attribution = "© 高德地图"
+notice = "仅供个人学习研究，禁止商用。"
+
+[limits]
+concurrency = 48

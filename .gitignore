@@ -1,0 +1,30 @@
+# Rust / Cargo
+/target/
+**/target/
+
+# Node / Frontend
+node_modules/
+**/node_modules/
+app/dist/
+app/.vite/
+.pnpm-store/
+
+# Local design, personal roadmap & IDE scratch
+/docs/
+.stitch/
+app/dummy-non-existing-folder/
+app/src-tauri/gen/schemas/
+.vscode/
+.idea/
+
+# Data & artifacts
+*.mbtiles
+*.mbtiles-wal
+*.mbtiles-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+/tmp/
+.DS_Store
+Thumbs.db

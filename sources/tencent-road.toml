@@ -1,0 +1,13 @@
+id = "tencent-road"
+name = "腾讯 矢量图"
+group = "腾讯"
+url = "https://rt{s}.map.gtimg.com/realtimerender?z={z}&x={x}&y={-y}&type=vector&style=0"
+subdomains = ["0"]
+datum = "GCJ02"
+format = "png"
+zoom = [3, 18]
+attribution = "© 腾讯地图"
+notice = "仅供个人学习研究，禁止商用。"
+
+[limits]
+concurrency = 32

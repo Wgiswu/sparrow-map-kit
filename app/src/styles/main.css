@@ -1,0 +1,368 @@
+:root,
+:root[data-theme='light'] {
+  --smk-bg: #f8f9fb;
+  --smk-chrome: #ffffff;
+  --smk-surface: #ffffff;
+  --smk-surface-2: #f2f4f6;
+  --smk-surface-hover: #e7e9ee;
+  --smk-glass: rgba(255, 255, 255, 0.94);
+  --smk-glass-strong: rgba(255, 255, 255, 0.97);
+  --smk-border: #e5e8f0;
+  --smk-border-strong: #cfd4e2;
+  --smk-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --smk-text: #191c1e;
+  --smk-text-2: #434655;
+  --smk-text-3: #737686;
+  --smk-ink: #191c1e;
+  --smk-ink-hover: #2d3138;
+  --smk-on-ink: #ffffff;
+  --smk-accent: #2563eb;
+  --smk-accent-deep: #004ac6;
+  --smk-accent-solid: #2563eb;
+  --smk-on-accent: #ffffff;
+  --smk-accent-hover: #1d4ed8;
+  --smk-accent-soft: #eef3ff;
+  --smk-accent-pill: #dbe4ff;
+  --smk-accent-pill-text: #003ea8;
+  --smk-accent-border: rgba(37, 99, 235, 0.28);
+  --smk-accent-glow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  --smk-success: #16a34a;
+  --smk-success-soft: #ecfdf3;
+  --smk-amber: #b45309;
+  --smk-amber-soft: #fef3c7;
+  --smk-crimson: #dc2626;
+  --smk-crimson-soft: #fee2e2;
+  --smk-info: #2563eb;
+  --smk-info-soft: #eef3ff;
+  --smk-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.1),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  --smk-shadow-sm:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 0 0 1px rgba(15, 23, 42, 0.03);
+  --smk-scroll-thumb: rgba(115, 118, 134, 0.24);
+  --smk-scroll-thumb-hover: rgba(115, 118, 134, 0.42);
+  --smk-map-bg: #eceff4;
+  --smk-canvas-grid: rgba(15, 23, 42, 0.045);
+}
+
+:root[data-theme='dark'] {
+  --smk-bg: #0e1014;
+  --smk-chrome: #13161c;
+  --smk-surface: #15181f;
+  --smk-surface-2: #1e222c;
+  --smk-surface-hover: #272c38;
+  --smk-glass: rgba(21, 24, 31, 0.9);
+  --smk-glass-strong: rgba(19, 22, 28, 0.96);
+  --smk-border: rgba(255, 255, 255, 0.08);
+  --smk-border-strong: rgba(255, 255, 255, 0.16);
+  --smk-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --smk-text: #f4f4f5;
+  --smk-text-2: #a1a7b5;
+  --smk-text-3: #727888;
+  --smk-ink: #f4f4f5;
+  --smk-ink-hover: #ffffff;
+  --smk-on-ink: #0e1014;
+  --smk-accent: #3b82f6;
+  --smk-accent-deep: #93c5fd;
+  --smk-accent-solid: #3b82f6;
+  --smk-on-accent: #ffffff;
+  --smk-accent-hover: #60a5fa;
+  --smk-accent-soft: rgba(59, 130, 246, 0.14);
+  --smk-accent-pill: rgba(59, 130, 246, 0.2);
+  --smk-accent-pill-text: #bfdbfe;
+  --smk-accent-border: rgba(59, 130, 246, 0.34);
+  --smk-accent-glow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  --smk-success: #34d399;
+  --smk-success-soft: rgba(52, 211, 153, 0.14);
+  --smk-amber: #fbbf24;
+  --smk-amber-soft: rgba(251, 191, 36, 0.14);
+  --smk-crimson: #fb7185;
+  --smk-crimson-soft: rgba(251, 113, 133, 0.15);
+  --smk-info: #60a5fa;
+  --smk-info-soft: rgba(96, 165, 250, 0.14);
+  --smk-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  --smk-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.32);
+  --smk-scroll-thumb: rgba(255, 255, 255, 0.16);
+  --smk-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+  --smk-map-bg: #0e1014;
+  --smk-canvas-grid: rgba(255, 255, 255, 0.04);
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--smk-bg);
+  color: var(--smk-text);
+  font-family:
+    'Geist',
+    'PingFang SC',
+    'Segoe UI Variable Display',
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Microsoft YaHei UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--smk-scroll-thumb);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--smk-scroll-thumb-hover);
+}
+
+.smk-num,
+.smk-mono {
+  font-family:
+    'JetBrains Mono',
+    'Cascadia Code',
+    'Cascadia Mono',
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.smk-nowrap {
+  white-space: nowrap;
+}
+
+/* 一体化极简桌面外壳：顶部 44px 无边框导航栏 + 100% 全宽工作舞台 */
+.smk-app-frame {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--smk-bg);
+}
+
+.smk-main-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 地图画布轻质悬浮胶囊（Swiss Cartography 风格：极薄细线 + 轻柔环境投影） */
+.smk-hud-card {
+  background: var(--smk-glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--smk-border-strong);
+  border-radius: 12px;
+  box-shadow: var(--smk-shadow);
+}
+
+.smk-hud-pill {
+  background: var(--smk-glass-strong);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--smk-border-strong);
+  border-radius: 999px;
+  box-shadow: var(--smk-shadow);
+}
+
+/* Figma / Linear 风格精密分段轨道 */
+.smk-seg-track {
+  display: grid;
+  background: var(--smk-surface-2);
+  border: 1px solid var(--smk-border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.smk-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--smk-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.smk-seg-btn:hover {
+  color: var(--smk-text);
+}
+
+.smk-seg-btn.is-active {
+  background: var(--smk-surface);
+  color: var(--smk-text);
+  font-weight: 600;
+  box-shadow: var(--smk-shadow-sm);
+}
+
+/* 管理页通用瑞士编辑排版 */
+.smk-page {
+  padding: 22px 28px 26px;
+  min-height: 100%;
+  background: var(--smk-bg);
+}
+
+.smk-page-centered {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.smk-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.smk-page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--smk-text);
+  line-height: 1.25;
+}
+
+.smk-page-sub {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--smk-text-3);
+}
+
+/* 极简单行水平 KPI 指标条（对齐 Stitch 建筑感细线白卡） */
+.smk-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.smk-stat-card {
+  background: var(--smk-surface);
+  border: 1px solid var(--smk-border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.15s ease;
+}
+
+.smk-stat-card:hover {
+  border-color: var(--smk-border-strong);
+}
+
+.smk-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--smk-text-2);
+  font-weight: 500;
+}
+
+.smk-stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--smk-accent);
+  flex-shrink: 0;
+}
+
+.smk-stat-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--smk-text);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.smk-surface-card {
+  background: var(--smk-surface);
+  border: 1px solid var(--smk-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.smk-panel-card {
+  background: var(--smk-surface-2);
+  border: 1px solid var(--smk-border);
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.smk-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--smk-text);
+  margin-bottom: 8px;
+}
+
+/* 空白画布无底图网格背景 */
+.smk-blank-canvas {
+  background-color: var(--smk-map-bg);
+  background-image:
+    linear-gradient(to right, var(--smk-canvas-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--smk-canvas-grid) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* 统一微调 MapLibre attribution 胶囊（右上角紧凑停靠，绝不与右下角经纬度重叠） */
+.maplibregl-ctrl-attrib {
+  background: var(--smk-glass) !important;
+  color: var(--smk-text-3) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--smk-border-strong);
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  margin: 14px 14px 0 0 !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--smk-text-2) !important;
+}

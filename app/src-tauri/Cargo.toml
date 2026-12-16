@@ -1,0 +1,45 @@
+[package]
+name = "smk-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "smk_app_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+smk-core = { workspace = true, features = ["specta"] }
+smk-geo = { workspace = true, features = ["specta"] }
+smk-net = { workspace = true, features = ["specta"] }
+smk-store = { workspace = true, features = ["specta"] }
+smk-jobs = { workspace = true, features = ["specta"] }
+smk-tiles = { workspace = true, features = ["specta"] }
+smk-serve = { workspace = true, features = ["specta"] }
+
+arc-swap = { workspace = true }
+bytes = { workspace = true }
+http = { workspace = true }
+parking_lot = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true }
+specta-typescript = "0.0.9"
+sysinfo = { workspace = true }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-os = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+tauri-specta = { version = "2.0.0-rc.21", features = ["derive", "typescript"] }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-appender = { workspace = true }
+tracing-subscriber = { workspace = true }

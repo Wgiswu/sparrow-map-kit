@@ -1,0 +1,13 @@
+id = "google-road"
+name = "谷歌 矢量图"
+group = "谷歌"
+url = "https://mt{s}.google.com/maps/vt?lyrs=m&hl=zh-CN&gl=CN&x={x}&y={y}&z={z}"
+subdomains = ["0", "1", "2", "3"]
+datum = "GCJ02"
+format = "png"
+zoom = [0, 20]
+attribution = "© Google Maps"
+notice = "仅供个人学习研究，禁止商用。国内访问通常需要代理。"
+
+[limits]
+concurrency = 48

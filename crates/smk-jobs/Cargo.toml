@@ -1,0 +1,28 @@
+[package]
+name = "smk-jobs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+specta = ["smk-core/specta", "smk-store/specta", "dep:specta"]
+
+[dependencies]
+smk-core = { workspace = true }
+smk-store = { workspace = true }
+async-trait = { workspace = true }
+parking_lot = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }

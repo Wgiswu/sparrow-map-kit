@@ -1,0 +1,13 @@
+id = "google-label"
+name = "谷歌 路网注记（透明叠加）"
+group = "谷歌"
+url = "https://mt{s}.google.com/maps/vt?lyrs=h&hl=zh-CN&gl=CN&x={x}&y={y}&z={z}"
+subdomains = ["0", "1", "2", "3"]
+datum = "GCJ02"
+format = "png"
+zoom = [0, 20]
+attribution = "© Google Maps"
+notice = "仅供个人学习研究，禁止商用。透明路网与地名叠加层，国内访问通常需要代理。"
+
+[limits]
+concurrency = 48
