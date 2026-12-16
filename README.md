@@ -4,27 +4,41 @@
 
 <h1 align="center">麻雀地图工具箱（SparrowMapKit / smk）</h1>
 
+<p align="center">
+  <a href="https://github.com/Wgiswu/sparrow-map-kit/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Wgiswu/sparrow-map-kit?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2563eb" alt="Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0ea5e9" alt="Platform Windows x64" />
+  <img src="https://img.shields.io/badge/stack-Rust%20%2B%20Tauri%20v2%20%2B%20Vue%203-10b981" alt="Tech Stack" />
+  <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-64748b" alt="License" />
+</p>
+
 > [!IMPORTANT]
 > 本工具源码开源但**不包含、不提供、不分发任何地图瓦片或高程数据**。内置的第三方在线图源配置仅作技术示例，所有地图数据版权归原服务商所有；**仅供个人学习、科研与合规评估使用，严禁用于任何商业用途、二次分发或违反服务商条款（ToS）的批量抓取。** 使用前请务必阅读文末[免责声明与合规说明](#免责声明与合规说明)。
 
 轻量、高速、零外部 GIS 依赖的 Windows 离线地图瓦片下载、本地服务发布、大图拼接导出与 3D 地形工具箱（Rust + Tauri v2 + Vue 3 + MapLibre GL + CesiumJS）。
 
-## 安装与下载（Windows 10 / 11 x64）
+## 安装与在线更新（Windows 10 / 11 x64）
 
-1. 前往本仓库右侧的 **[Releases](../../releases)** 页面，下载最新版本的 Windows 安装程序（`麻雀地图工具箱_<版本>_x64-setup.exe`）。
+1. 前往本仓库 **[Releases](../../releases)** 页面，下载最新版本的 Windows 安装程序（`SparrowMapKit_<版本>_x64-setup.exe`）。
 2. 双击运行简体中文安装向导即可完成安装（默认安装到当前用户目录，无需管理员权限；支持标准控制面板卸载）。
 3. 首次运行若触发 Windows Defender SmartScreen 提示（个人开源项目未购买商业 EV 代码签名证书），点击 **「更多信息」→「仍要运行」** 即可。
+4. **应用内一键在线更新（v1.1.0+）**：
+   - 软件内置 **Ed25519 数字签名校验** 在线更新器，启动后自动后台检测新版本（可在「设置 → 常规与工作区」随时开关），也可在「关于 → 检查更新」手动触发；
+   - 确认更新后自动下载、验签、静默覆盖安装并重启，**完整保留所有工作区数据、已下载瓦片、自定义图源与天地图凭据**；
+   - 更新请求自动复用「设置 → 网络与代理」中的系统代理 / HTTP / SOCKS5 代理配置；
+   - 已安装 `v1.0.0–v1.0.2` 的旧用户仅需最后手动覆盖安装一次 `v1.1.0`，后续版本均可一键在线升级。
 
-## v1.0.0 核心特性
+## 核心特性
 
-### 1. 高速离线瓦片下载与智能防封
-- **多方式选区**：内置中国省 / 市 / 区县精确行政边界与外包矩形、地图矩形框选、0°–360° 经纬度直输，以及 GeoJSON / KML / Shapefile（`.shp`/`.zip`）导入。
+### 1. 高速离线瓦片下载、坐标自动对齐与智能防封
+- **多方式选区与全链路基准对齐**：支持中国省 / 市 / 区县精确行政边界与外包矩形、地图矩形框选、0°–360° 经纬度直输，以及 GeoJSON / KML / Shapefile（`.shp`/`.zip`）导入；中国行政区划与离线索引精确按原生 `GCJ-02` 建模，在 GCJ-02 底图（高德 / 谷歌地形与矢量 / 腾讯 / 必应中国）与 WGS84 / CGCS2000 底图（谷歌影像 / Esri / OSM / AWS 高程 / 天地图）间均**自动零偏移对齐**，切换底图时视口原地锁定不跳动；导入外部矢量还可在编辑面板一键切换「源基准」（`WGS84` / `GCJ02` / `CGCS2000` / `BD09`）。
 - **双存储格式与转码**：支持散文件目录 `{z}/{x}/{y}.{ext}`（原样 / PNG / JPG / 无损 WebP 转码）与单文件 `.mbtiles`（SQLite 批量事务写入 + 自动去重）。
 - **全自动防封调度引擎**：按图源承受度自动运行 2 秒平滑慢启动 → RTT 膨胀提前退让 → HTTP 429 降速冷却 → 403 / 验证码页秒级暂停，支持同服务商多任务联动防叠加与断点续传。
 - **22 个内置主流图源 + 自定义 TOML 编辑器**：涵盖谷歌、高德、天地图、Esri、必应、腾讯、OSM 与 AWS Terrarium 高程瓦片，清晰区分不透明底图（影像 / 矢量图 / 地形）与透明叠加层（路网注记 / 边界注记）。
 
 ### 2. 离线数据集管理与本地 HTTP / WMTS / 3D 地形服务
-- **零拷贝纳管**：直接导入本地已有散文件瓦片目录（兼容 `ZXY`、`ZYX`、`TMS` 反向与 `ArcGIS L/R/C` 散列缓存，支持导入前实时推算经纬度核对）、`.mbtiles` 与 Cesium `.terrain` 目录，不拷贝原始文件；安全删除默认仅移除索引，可选清理磁盘。
+- **零拷贝纳管（多目录规范兼容）**：直接导入本地已有散文件瓦片目录（自动识别并兼容 `ZXY`、`ZYX`、`TMS` 反向与 `ArcGIS L/R/C` 散列缓存，支持导入前实时推算经纬度边界核对）、`.mbtiles` 与 Cesium `.terrain` 目录，不拷贝原始文件；安全删除默认仅移除索引，可选清理磁盘。
 - **2D 多层叠加与在线对照**：支持多离线瓦片库同屏叠放、透明度/显隐/层级排序及在线底图对照。
 - **内置本地只读 HTTP 服务**：一键发布全部离线数据集为标准 **XYZ**、**TileJSON 3.0**、**OGC WMTS 1.0.0** 及 **Cesium Quantized-Mesh 1.0 (`/terrain`)** 服务，支持局域网（`0.0.0.0`）共享与 `smk serve` 独立命令行运行，可直接接入 QGIS、ArcGIS、MapLibre 与 CesiumJS。
 
@@ -32,6 +46,10 @@
 - **低内存流式大图拼接**：支持输出 **PNG + PGW/PRJ**、**JPEG + JGW/PRJ**、**GeoTIFF** 与 **Cloud Optimized GeoTIFF（COG）**；支持按行政区精确裁剪与 **GCJ-02 → WGS84** 高精度重采样纠偏。
 - **真实高程 Float32 DEM 导出**：直接将 Terrarium / Mapbox Terrain-RGB 高程瓦片解码为单波段 IEEE754 Float32 真实米制海拔 GeoTIFF / COG（自动写入 `GDAL_NODATA = -9999` 与 NoData 感知金字塔），并自动修复上游 40°N 等整数度 SRTM 分幅线的 1–2px 异常深渊接缝。
 - **纯 Rust Cesium 3D 地形导出与内置预览**：无需 GDAL / CTB，多线程并行生成符合官方规范的 `EPSG:4326` TMS `quantized-mesh-1.0`（`.terrain` + `layer.json`，Martini RTIN 自适应网格简化 + 水密无缝边界 + 金字塔父级回退防断崖 + Extension 1 八面体顶点法线），并在软件内提供基于 `@cesium/engine` 的离线 3D 地形预览（支持离线卫星贴图、高程夸张、太阳光照、RTIN 线框与实时海拔读数）。
+
+### 4. 现代化桌面体验与在线更新
+- **自适应窗口与精致工作台**：按屏幕分辨率自动降一档匹配最佳窗口尺寸（如 2K 屏自动 1080p 打开）、开屏启动动画、浅色/深色主题、系统托盘常驻与单实例防重复打开。
+- **应用内在线更新**：内置 `tauri-plugin-updater` 与 Ed25519 签名验证，顶栏新版本胶囊 + 进度弹窗，无缝跟进最新修复与功能迭代。
 
 ## 目录结构
 
@@ -63,17 +81,20 @@ pnpm -C app build
 # 启动桌面应用（开发模式）
 pnpm -C app tauri dev
 
-# 构建 Windows NSIS 中文安装包
+# 构建本地免装 Release 可执行文件（不生成安装包，无需签名私钥）
+pnpm -C app tauri build --no-bundle
+
+# 构建已签名的 Windows NSIS 安装包（需先设置 TAURI_SIGNING_PRIVATE_KEY）
 pnpm -C app tauri build
 ```
 
-## 发版流程（GitHub Actions 自动构建）
+## 发版流程（GitHub Actions 自动签名构建）
 
-推送语义化版本标签（例如 `v1.0.0`）后，`.github/workflows/release.yml` 将在 `windows-latest` 自动完成 Rust/前端全量检查、打包 Windows NSIS 安装程序、生成 `SHA256SUMS.txt` 并发布 GitHub Release。
+提前在仓库 `Settings → Secrets and variables → Actions` 配置 `TAURI_SIGNING_PRIVATE_KEY`（Ed25519 更新签名私钥；如设置了密码则同时配置 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`）。推送语义化版本标签（例如 `v1.1.0`）后，`.github/workflows/release.yml` 将在 `windows-latest` 自动完成 Rust/前端全量检查、打包并签名 Windows NSIS 安装程序（`SparrowMapKit_<版本>_x64-setup.exe` + `.sig`）、从 `CHANGELOG.md` 提取说明生成 `latest.json` 与 `SHA256SUMS.txt`，并发布 GitHub Release 供客户端一键在线更新。
 
 ```powershell
-git tag -a v1.0.0 -m "麻雀地图工具箱 v1.0.0"
-git push origin main --tags
+git tag -a v1.1.0 -m "Release v1.1.0"
+git push origin main v1.1.0
 ```
 
 ## 免责声明与合规说明
