@@ -35,12 +35,19 @@ import {
   importMbtilesDataset,
   importTerrainDataset,
   listDatasets,
+  previewDirectoryDataset,
   startTileServer,
   stopTileServer,
 } from '@/api/tasks'
 import { openPath } from '@/api/system'
 import { notifyError, notifySuccess } from '@/api/error'
-import type { DatasetInfo, Datum, ServerStatus } from '@/api/types'
+import type {
+  DatasetInfo,
+  Datum,
+  DirPreviewResult,
+  ServerStatus,
+  TileDirLayout,
+} from '@/api/types'
 import { formatBytes } from '@/utils/format'
 import { isTransparentOverlaySource } from '@/utils/layers'
 import { smkUrl } from '@/utils/smkUrl'
@@ -89,7 +96,67 @@ const importKind = ref<'dir' | 'mbtiles' | 'terrain'>('dir')
 const importPath = ref('')
 const importTitle = ref('')
 const importDatum = ref<Datum>('WGS84')
+const importLayout = ref<'auto' | TileDirLayout>('auto')
+const importPreview = ref<DirPreviewResult | null>(null)
+const importPreviewLoading = ref(false)
+const importPreviewError = ref<string | null>(null)
 const importing = ref(false)
+
+const tileLayoutOptions: Array<{ label: string; value: 'auto' | TileDirLayout }> = [
+  { label: '自动识别（推荐：兼容 ZXY / ZYX / TMS / ArcGIS）', value: 'auto' },
+  { label: '标准 XYZ：{z}/{x}/{y}.{ext}（OSM / 谷歌 / 高德等）', value: 'zxy' },
+  { label: '行列互换 ZYX：{z}/{y}/{x}.{ext}（天地图 / 部分下载器）', value: 'zyx' },
+  { label: 'TMS 反向 XYZ：{z}/{x}/{y_tms}.{ext}（gdal2tiles 等）', value: 'zxyTms' },
+  { label: 'TMS 反向 ZYX：{z}/{y_tms}/{x}.{ext}', value: 'zyxTms' },
+  { label: 'ArcGIS 散列缓存：L{zz}/R{hex}/C{hex}.{ext}', value: 'arcGisExploded' },
+]
+
+function formatTileLayoutShort(layout?: TileDirLayout | null): string {
+  switch (layout) {
+    case 'zyx':
+      return 'ZYX {z}/{y}/{x}'
+    case 'zxyTms':
+      return 'TMS {z}/{x}/{y}'
+    case 'zyxTms':
+      return 'TMS {z}/{y}/{x}'
+    case 'arcGisExploded':
+      return 'ArcGIS L/R/C'
+    default:
+      return 'ZXY {z}/{x}/{y}'
+  }
+}
+
+async function refreshImportDirPreview(
+  path: string,
+  selectedLayout: 'auto' | TileDirLayout,
+  applyDetectedDefaults = false,
+): Promise<void> {
+  if (!path || !isTauriRuntime()) return
+  importPreviewLoading.value = true
+  importPreviewError.value = null
+  try {
+    const res = await previewDirectoryDataset(
+      path,
+      selectedLayout === 'auto' ? null : selectedLayout,
+    )
+    importPreview.value = res
+    if (applyDetectedDefaults) {
+      if (res.suggestedTitle) importTitle.value = res.suggestedTitle
+      if (res.datum) importDatum.value = res.datum
+    }
+  } catch (e) {
+    importPreview.value = null
+    importPreviewError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    importPreviewLoading.value = false
+  }
+}
+
+watch(importLayout, (next) => {
+  if (importModalOpen.value && importKind.value === 'dir' && importPath.value) {
+    void refreshImportDirPreview(importPath.value, next, false)
+  }
+})
 
 // 大图拼接导出弹窗
 const exportModalOpen = ref(false)
@@ -319,7 +386,7 @@ async function copyServiceUrlForDataset(
 // ── 外部已有瓦片目录 / MBTiles / Cesium 地形零拷贝纳管 ────────────
 
 const importMenuOptions: DropdownOption[] = [
-  { label: '导入散文件目录 {z}/{x}/{y}', key: 'dir' },
+  { label: '导入散文件目录（ZXY / ZYX / TMS / ArcGIS）', key: 'dir' },
   { label: '导入 MBTiles 单文件 (.mbtiles)', key: 'mbtiles' },
   { type: 'divider', key: 'imp-d1' },
   { label: '导入 Cesium 3D 地形目录 (.terrain)', key: 'terrain' },
@@ -330,7 +397,7 @@ async function handleImportSelect(key: string): Promise<void> {
   try {
     if (key === 'dir') {
       const selected = await openDialog({
-        title: '选择已有 {z}/{x}/{y} 瓦片目录（零拷贝纳管）',
+        title: '选择已有离线瓦片目录（支持 ZXY / ZYX / TMS / ArcGIS 散列缓存）',
         directory: true,
         multiple: false,
       })
@@ -339,7 +406,11 @@ async function handleImportSelect(key: string): Promise<void> {
         importPath.value = selected
         importTitle.value = basenameOfPath(selected)
         importDatum.value = 'WGS84'
+        importLayout.value = 'auto'
+        importPreview.value = null
+        importPreviewError.value = null
         importModalOpen.value = true
+        void refreshImportDirPreview(selected, 'auto', true)
       }
     } else if (key === 'mbtiles') {
       const selected = await openDialog({
@@ -352,6 +423,8 @@ async function handleImportSelect(key: string): Promise<void> {
         importPath.value = selected
         importTitle.value = basenameOfPath(selected)
         importDatum.value = 'WGS84'
+        importPreview.value = null
+        importPreviewError.value = null
         importModalOpen.value = true
       }
     } else if (key === 'terrain') {
@@ -365,6 +438,8 @@ async function handleImportSelect(key: string): Promise<void> {
         importPath.value = selected
         importTitle.value = basenameOfPath(selected)
         importDatum.value = 'WGS84'
+        importPreview.value = null
+        importPreviewError.value = null
         importModalOpen.value = true
       }
     }
@@ -378,9 +453,10 @@ async function submitImport(): Promise<void> {
   importing.value = true
   try {
     const title = importTitle.value.trim() || null
+    const chosenLayout = importLayout.value === 'auto' ? null : importLayout.value
     const info =
       importKind.value === 'dir'
-        ? await importDirectoryDataset(importPath.value, title, importDatum.value)
+        ? await importDirectoryDataset(importPath.value, title, importDatum.value, chosenLayout)
         : importKind.value === 'mbtiles'
           ? await importMbtilesDataset(importPath.value, title, importDatum.value)
           : await importTerrainDataset(importPath.value, title)
@@ -791,7 +867,7 @@ function renderDatasetDetailPopover(row: DatasetInfo) {
       ? 'Cesium 3D 地形 (.terrain)'
       : isMbtilesPath(row.path)
         ? 'MBTiles 单文件'
-        : '散文件目录 {z}/{x}/{y}'
+        : `散文件目录 · ${formatTileLayoutShort(row.tileLayout)}`
   const fmtLabel =
     row.kind === 'terrain' ? 'Quantized-Mesh 1.0' : (row.format ?? 'png').toUpperCase()
   const metaRows: Array<{ label: string; value: string; mono?: boolean }> = [
@@ -1559,10 +1635,13 @@ onBeforeUnmount(() => {
                     {{ dataset.title }}
                   </div>
                   <div class="smk-mono" style="font-size: 10.5px; color: var(--smk-text-3)">
-                    {{ isMbtilesPath(dataset.path) ? 'MBTiles' : '散文件 {z}/{x}/{y}' }} · z{{
-                      dataset.minZoom ?? 0
-                    }}–z{{ dataset.maxZoom ?? 0 }} · {{ (dataset.format ?? 'png').toUpperCase() }} ·
-                    {{ dataset.datum ?? 'WGS84' }}
+                    {{
+                      isMbtilesPath(dataset.path)
+                        ? 'MBTiles'
+                        : `散文件 ${formatTileLayoutShort(dataset.tileLayout)}`
+                    }}
+                    · z{{ dataset.minZoom ?? 0 }}–z{{ dataset.maxZoom ?? 0 }} ·
+                    {{ (dataset.format ?? 'png').toUpperCase() }} · {{ dataset.datum ?? 'WGS84' }}
                   </div>
                 </div>
 
@@ -1672,7 +1751,7 @@ onBeforeUnmount(() => {
       preset="dialog"
       :title="
         importKind === 'dir'
-          ? '导入已有 {z}/{x}/{y} 瓦片目录'
+          ? '导入本地瓦片目录（多结构兼容）'
           : importKind === 'mbtiles'
             ? '导入已有 MBTiles 文件'
             : '导入已有 Cesium 3D 地形目录 (.terrain)'
@@ -1699,6 +1778,66 @@ onBeforeUnmount(() => {
           </div>
           <NInput v-model:value="importTitle" size="small" placeholder="输入便于辨识的名称" />
         </div>
+        <div v-if="importKind === 'dir'">
+          <div style="font-size: 12px; font-weight: 600; color: var(--smk-text-2); margin-bottom: 4px">
+            目录结构（可按下方推算经纬度核对是否选对）
+          </div>
+          <NSelect v-model:value="importLayout" size="small" :options="tileLayoutOptions" />
+          <div
+            v-if="importPreviewLoading"
+            style="margin-top: 6px; font-size: 11.5px; color: var(--smk-text-3)"
+          >
+            正在抽样识别目录结构与地理范围…
+          </div>
+          <NAlert
+            v-else-if="importPreviewError"
+            type="error"
+            :bordered="false"
+            size="small"
+            style="margin-top: 6px"
+          >
+            {{ importPreviewError }}
+          </NAlert>
+          <div
+            v-else-if="importPreview"
+            style="
+              margin-top: 8px;
+              padding: 8px 10px;
+              border-radius: 7px;
+              background: var(--smk-surface-2);
+              border: 1px solid var(--smk-border);
+              display: flex;
+              flex-direction: column;
+              gap: 5px;
+              font-size: 11.5px;
+            "
+          >
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+              <NTag size="tiny" :bordered="false" type="info" class="smk-mono">
+                {{ formatTileLayoutShort(importPreview.layout) }}
+              </NTag>
+              <NTag size="tiny" :bordered="false" class="smk-mono">
+                z{{ importPreview.minZoom ?? 0 }}–z{{ importPreview.maxZoom ?? 0 }}
+              </NTag>
+              <NTag v-if="importPreview.format" size="tiny" :bordered="false" class="smk-mono">
+                {{ importPreview.format.toUpperCase() }}
+              </NTag>
+              <span style="color: var(--smk-text-3)">{{ importPreview.detectionNote }}</span>
+            </div>
+            <div class="smk-mono" style="font-size: 11px; color: var(--smk-text-2)">
+              推算范围：{{ formatBoundsText(importPreview.bounds) }}
+            </div>
+            <NAlert
+              v-if="importPreview.warning"
+              type="warning"
+              :bordered="false"
+              size="small"
+              style="margin-top: 2px"
+            >
+              {{ importPreview.warning }}
+            </NAlert>
+          </div>
+        </div>
         <div v-if="importKind !== 'terrain'">
           <div style="font-size: 12px; font-weight: 600; color: var(--smk-text-2); margin-bottom: 4px">
             瓦片坐标基准（决定拼接导出时是否启用 GCJ-02 纠偏）
@@ -1718,7 +1857,13 @@ onBeforeUnmount(() => {
       </div>
       <template #action>
         <NButton size="small" secondary @click="importModalOpen = false">取消</NButton>
-        <NButton size="small" type="primary" :loading="importing" @click="submitImport">
+        <NButton
+          size="small"
+          type="primary"
+          :loading="importing"
+          :disabled="importKind === 'dir' && Boolean(importPreviewError)"
+          @click="submitImport"
+        >
           扫描并纳管
         </NButton>
       </template>

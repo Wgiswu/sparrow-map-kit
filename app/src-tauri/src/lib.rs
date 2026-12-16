@@ -260,6 +260,7 @@ fn build_specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::datasets::dataset_info,
             commands::datasets::dataset_tile_zooms,
             commands::datasets::dataset_import_mbtiles,
+            commands::datasets::dataset_preview_dir,
             commands::datasets::dataset_import_dir,
             commands::datasets::dataset_import_terrain,
             commands::datasets::dataset_delete,

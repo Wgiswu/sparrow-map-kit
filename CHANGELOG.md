@@ -2,6 +2,14 @@
 
 All notable changes to **麻雀地图工具箱（SparrowMapKit / smk）** will be documented in this file.
 
+## [1.0.1] - 2026-12-16
+
+### Added
+- **Multi-Layout Local Tile Directory Compatibility (`ZXY` / `ZYX` / `TMS` / `ArcGIS L/R/C`)**:
+  - Added unified `TileDirLayout` & `DirTileResolver` engine (`smk-tiles`) supporting `{z}/{x}/{y}`, `{z}/{y}/{x}`, TMS flipped-Y (`{z}/{x}/{y_tms}`, `{z}/{y_tms}/{x}`), ArcGIS Server Exploded Cache (`L{zz}/R{hex}/C{hex}` with automatic `_alllayers` detection), and common folder/file prefixes (`z/x/y`, `Z/Y/X`) & zero-padded numbering.
+  - Added instant pre-import layout auto-detection and live WGS84 bounding-box preview (`dataset_preview_dir`) in the Datasets import modal so users can verify or switch directory layouts before importing.
+  - Wired `tile_layout` seamlessly through 2D MapLibre preview, local HTTP XYZ / TileJSON / OGC WMTS server (`TileReaders`), streaming mosaic / COG / Float32 DEM export, and Cesium Quantized-Mesh 1.0 terrain export (zero SQLite schema migration, 100% backward compatible).
+
 ## [1.0.0] - 2026-12-16
 
 First official desktop release (**麻雀地图工具箱 v1.0.0**).

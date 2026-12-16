@@ -191,8 +191,9 @@ pub async fn dataset_tile_zooms(
     let ds = get_dataset(catalog, dataset_id).await?;
     let path = PathBuf::from(&ds.path);
     let fmt = ds.format.clone();
+    let layout = ds.tile_layout;
     tokio::task::spawn_blocking(move || {
-        let src = TileDataSource::open(&path, fmt.as_deref())?;
+        let src = TileDataSource::open_with_layout(&path, fmt.as_deref(), layout)?;
         let zooms = src.zooms()?;
         let has_area = src.embedded_area().is_some();
         Ok((zooms, has_area))
@@ -210,7 +211,11 @@ pub async fn export_mosaic_check(
     let ds = get_dataset(catalog, &spec.dataset_id).await?;
     let spec_clone = spec.clone();
     tokio::task::spawn_blocking(move || {
-        let src = TileDataSource::open(Path::new(&ds.path), ds.format.as_deref())?;
+        let src = TileDataSource::open_with_layout(
+            Path::new(&ds.path),
+            ds.format.as_deref(),
+            ds.tile_layout,
+        )?;
         let (plan, check) = build_plan_and_check(&ds, &src, &spec_clone, memory_budget_mb)?;
         let _ = plan;
         Ok(check)
@@ -537,7 +542,11 @@ fn run_mosaic_export_blocking(
     pause: &watch::Receiver<bool>,
     progress: &smk_jobs::ProgressReporter,
 ) -> Result<JobOutcome, AppError> {
-    let src = TileDataSource::open(Path::new(&ds.path), ds.format.as_deref())?;
+    let src = TileDataSource::open_with_layout(
+        Path::new(&ds.path),
+        ds.format.as_deref(),
+        ds.tile_layout,
+    )?;
     let (plan, check) = build_plan_and_check(ds, &src, spec, memory_budget_mb)?;
 
     let out_path = PathBuf::from(&spec.output_path);
@@ -746,6 +755,7 @@ mod tests {
             format: Some("png".to_owned()),
             source_id: None,
             datum: Some(Datum::Wgs84),
+            tile_layout: None,
             attribution: None,
             created_at: now_ms(),
         };

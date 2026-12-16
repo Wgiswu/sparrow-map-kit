@@ -249,6 +249,21 @@ export interface TaskDetail {
   failedSample: FailedTile[]
 }
 
+export type TileDirLayout = 'zxy' | 'zyx' | 'zxyTms' | 'zyxTms' | 'arcGisExploded'
+
+export interface DirPreviewResult {
+  layout: TileDirLayout
+  detectionNote: string
+  minZoom: number | null
+  maxZoom: number | null
+  sampleTileCount: number
+  bounds: [number, number, number, number] | null
+  format: string | null
+  datum: Datum | null
+  suggestedTitle: string | null
+  warning: string | null
+}
+
 export interface DatasetInfo {
   id: string
   kind: DatasetKind
@@ -262,6 +277,7 @@ export interface DatasetInfo {
   format: string | null
   sourceId: string | null
   datum: Datum | null
+  tileLayout?: TileDirLayout | null
   attribution: string | null
   createdAt: number
 }

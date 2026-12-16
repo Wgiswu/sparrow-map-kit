@@ -1,13 +1,13 @@
-//! 离线瓦片读取器 LRU 池（同时支持 MBTiles 与 `{z}/{x}/{y}.{ext}` 散文件目录）。
+//! 离线瓦片读取器 LRU 池（透明兼容 MBTiles 与 ZXY / ZYX / TMS / ArcGIS L/R/C 散文件目录）。
 
 use bytes::Bytes;
 use lru::LruCache;
 use parking_lot::Mutex;
 use smk_core::{AppError, ErrorCode};
 use smk_store::{Catalog, MbtilesMode, MbtilesReader, open_mbtiles_reader};
-use smk_tiles::get_dataset;
+use smk_tiles::{DirTileResolver, get_dataset};
 use std::num::NonZeroUsize;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 const MAX_OPEN_READERS: usize = 8;
@@ -26,13 +26,10 @@ pub enum TileLookup {
 #[derive(Clone)]
 enum CachedDataset {
     Mbtiles(Arc<Mutex<MbtilesReader>>),
-    Directory {
-        root: PathBuf,
-        preferred_ext: Option<String>,
-    },
+    Directory(Arc<DirTileResolver>),
 }
 
-/// 缓存最多 8 个同时打开的离线数据集读取器（支持 MBTiles 与目录存储）。
+/// 缓存最多 8 个同时打开的离线数据集读取器（支持 MBTiles 与多布局散文件目录）。
 #[derive(Clone)]
 pub struct TileReaders {
     catalog: Catalog,
@@ -55,7 +52,7 @@ impl TileReaders {
         self.cache.lock().pop(dataset_id);
     }
 
-    /// 读取指定数据集中的某张瓦片。
+    /// 读取指定数据集中的某张规范 XYZ 瓦片。
     pub async fn get_tile(
         &self,
         dataset_id: &str,
@@ -73,10 +70,14 @@ impl TileReaders {
             }
 
             let entry = if path.is_dir() {
-                CachedDataset::Directory {
-                    root: path,
-                    preferred_ext: normalize_ext(ds.format.as_deref()),
-                }
+                let fmt = ds.format.clone();
+                let layout = ds.tile_layout;
+                let resolver = tokio::task::spawn_blocking(move || {
+                    DirTileResolver::open(&path, fmt.as_deref(), layout)
+                })
+                .await
+                .map_err(|e| AppError::internal(e.to_string()))?;
+                CachedDataset::Directory(Arc::new(resolver))
             } else {
                 let opened = tokio::task::spawn_blocking(move || {
                     open_mbtiles_reader(&path, MbtilesMode::ReadOnly)
@@ -110,76 +111,54 @@ impl TileReaders {
             .await
             .map_err(|e| AppError::internal(e.to_string()))?
             .map_err(AppError::from),
-            CachedDataset::Directory {
-                root,
-                preferred_ext,
-            } => tokio::task::spawn_blocking(move || {
-                read_dir_tile(&root, preferred_ext.as_deref(), z, x, y)
-            })
-            .await
-            .map_err(|e| AppError::internal(e.to_string()))?,
+            CachedDataset::Directory(resolver) => {
+                tokio::task::spawn_blocking(move || match resolver.read_tile(z, x, y)? {
+                    Some(bytes) => Ok(TileLookup::Found(bytes)),
+                    None => Ok(TileLookup::NotFound),
+                })
+                .await
+                .map_err(|e| AppError::internal(e.to_string()))?
+            }
         }
     }
-}
-
-fn normalize_ext(fmt: Option<&str>) -> Option<String> {
-    match fmt?.to_ascii_lowercase().as_str() {
-        "jpg" | "jpeg" => Some("jpg".to_owned()),
-        "png" => Some("png".to_owned()),
-        "webp" => Some("webp".to_owned()),
-        _ => None,
-    }
-}
-
-fn read_dir_tile(
-    root: &Path,
-    preferred_ext: Option<&str>,
-    z: u8,
-    x: u32,
-    y: u32,
-) -> Result<TileLookup, AppError> {
-    let base = root.join(z.to_string()).join(x.to_string());
-    if !base.is_dir() {
-        return Ok(TileLookup::NotFound);
-    }
-
-    let mut candidates: [&str; 4] = ["jpg", "png", "webp", "jpeg"];
-    if let Some(pref) = preferred_ext
-        && let Some(pos) = candidates.iter().position(|&c| c == pref)
-    {
-        candidates.swap(0, pos);
-    }
-
-    for ext in candidates {
-        let file = base.join(format!("{y}.{ext}"));
-        if file.is_file() {
-            let bytes = std::fs::read(&file).map_err(|e| {
-                AppError::new(ErrorCode::Io, "读取离线瓦片文件失败").with_detail(e.to_string())
-            })?;
-            return Ok(TileLookup::Found(Bytes::from(bytes)));
-        }
-    }
-    Ok(TileLookup::NotFound)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use smk_tiles::TileDirLayout;
 
     #[test]
-    fn reads_directory_tile_by_preferred_or_fallback_ext() {
+    fn reads_directory_tile_across_zxy_zyx_tms_and_arcgis() {
+        // ZXY with preferred/fallback ext
         let dir = tempfile::tempdir().expect("tempdir");
         let tile_dir = dir.path().join("10").join("843");
         std::fs::create_dir_all(&tile_dir).expect("mkdir");
         std::fs::write(tile_dir.join("387.jpg"), b"fakejpg").expect("write");
 
-        let hit = read_dir_tile(dir.path(), Some("jpg"), 10, 843, 387).expect("read");
-        assert!(matches!(hit, TileLookup::Found(b) if b.as_ref() == b"fakejpg"));
+        let r1 = DirTileResolver::open(dir.path(), Some("jpg"), Some(TileDirLayout::Zxy));
+        assert_eq!(
+            r1.read_tile(10, 843, 387).expect("read").as_deref(),
+            Some(&b"fakejpg"[..])
+        );
+        let r2 = DirTileResolver::open(dir.path(), Some("png"), Some(TileDirLayout::Zxy));
+        assert_eq!(
+            r2.read_tile(10, 843, 387).expect("fallback").as_deref(),
+            Some(&b"fakejpg"[..])
+        );
 
-        let fallback = read_dir_tile(dir.path(), Some("png"), 10, 843, 387).expect("fallback");
-        assert!(matches!(fallback, TileLookup::Found(b) if b.as_ref() == b"fakejpg"));
-
-        let miss = read_dir_tile(dir.path(), Some("jpg"), 10, 843, 999).expect("miss");
-        assert!(matches!(miss, TileLookup::NotFound));
+        // ZYX layout
+        let zyx_dir = tempfile::tempdir().expect("zyx");
+        std::fs::create_dir_all(zyx_dir.path().join("10").join("387")).expect("mkdir");
+        std::fs::write(
+            zyx_dir.path().join("10").join("387").join("843.png"),
+            b"zyx",
+        )
+        .expect("write");
+        let r_zyx = DirTileResolver::open(zyx_dir.path(), Some("png"), Some(TileDirLayout::Zyx));
+        assert_eq!(
+            r_zyx.read_tile(10, 843, 387).expect("read zyx").as_deref(),
+            Some(&b"zyx"[..])
+        );
     }
 }

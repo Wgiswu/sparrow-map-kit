@@ -5,6 +5,7 @@ import type {
   DatasetKind,
   DatasetZoomInfo,
   Datum,
+  DirPreviewResult,
   EstimateResult,
   ExportCheck,
   MosaicExportSpec,
@@ -15,6 +16,7 @@ import type {
   TaskSummary,
   TerrainExportCheck,
   TerrainExportSpec,
+  TileDirLayout,
   TileTaskSpec,
   ValidateReport,
 } from './types'
@@ -55,11 +57,20 @@ export const importMbtilesDataset = (
   title?: string | null,
   datum?: Datum | null,
 ) => callCmd<DatasetInfo>('dataset_import_mbtiles', { path, title: title ?? null, datum: datum ?? null })
+export const previewDirectoryDataset = (path: string, layout?: TileDirLayout | null) =>
+  callCmd<DirPreviewResult>('dataset_preview_dir', { path, layout: layout ?? null })
 export const importDirectoryDataset = (
   path: string,
   title?: string | null,
   datum?: Datum | null,
-) => callCmd<DatasetInfo>('dataset_import_dir', { path, title: title ?? null, datum: datum ?? null })
+  layout?: TileDirLayout | null,
+) =>
+  callCmd<DatasetInfo>('dataset_import_dir', {
+    path,
+    title: title ?? null,
+    datum: datum ?? null,
+    layout: layout ?? null,
+  })
 export const importTerrainDataset = (path: string, title?: string | null) =>
   callCmd<DatasetInfo>('dataset_import_terrain', { path, title: title ?? null })
 export const deleteDataset = (id: string, deleteFiles = true) =>

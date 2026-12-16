@@ -120,7 +120,11 @@ pub async fn export_terrain_check(
     let ds = get_dataset(catalog, &spec.dataset_id).await?;
     let spec_c = spec.clone();
     tokio::task::spawn_blocking(move || {
-        let src = TileDataSource::open(Path::new(&ds.path), ds.format.as_deref())?;
+        let src = TileDataSource::open_with_layout(
+            Path::new(&ds.path),
+            ds.format.as_deref(),
+            ds.tile_layout,
+        )?;
         let (plan, check) = build_terrain_plan(&ds, &src, &spec_c)?;
         let _ = plan;
         Ok(check)
@@ -358,6 +362,7 @@ impl Job for TerrainExportJob {
                         format: Some("quantized-mesh-1.0".to_owned()),
                         source_id: ds.source_id.clone(),
                         datum: Some(Datum::Wgs84),
+                        tile_layout: None,
                         attribution: ds.attribution.clone(),
                         created_at: now_ms(),
                     };
@@ -415,7 +420,8 @@ fn run_terrain_export_blocking(
 ) -> Result<TerrainRunOutcome, AppError> {
     let ds_path = PathBuf::from(&ds.path);
     let ds_fmt = ds.format.clone();
-    let src_for_plan = TileDataSource::open(&ds_path, ds_fmt.as_deref())?;
+    let ds_layout = ds.tile_layout;
+    let src_for_plan = TileDataSource::open_with_layout(&ds_path, ds_fmt.as_deref(), ds_layout)?;
     let (plan, _check) = build_terrain_plan(ds, &src_for_plan, spec)?;
     drop(src_for_plan);
 
@@ -470,7 +476,7 @@ fn run_terrain_export_blocking(
         let int_ref = Arc::clone(&interrupted);
 
         coords.par_iter().try_for_each_init(
-            || TileDataSource::open(&ds_path, ds_fmt.as_deref()),
+            || TileDataSource::open_with_layout(&ds_path, ds_fmt.as_deref(), ds_layout),
             |thread_src, &(x, y)| -> Result<(), AppError> {
                 if cancel.is_cancelled() || *pause.borrow() {
                     int_ref.store(true, Ordering::Relaxed);
@@ -1378,6 +1384,7 @@ mod tests {
             tile_dir,
             Some("测试 Terrarium 高程".to_owned()),
             Some(Datum::Wgs84),
+            None,
         )
         .await
         .expect("import");

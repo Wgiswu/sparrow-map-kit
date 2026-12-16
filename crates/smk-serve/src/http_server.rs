@@ -590,6 +590,7 @@ mod tests {
             format: Some("png".to_owned()),
             source_id: Some("google-satellite".to_owned()),
             datum: Some(Datum::Wgs84),
+            tile_layout: None,
             attribution: Some("Test".to_owned()),
             created_at: now_ms(),
         };
@@ -622,6 +623,7 @@ mod tests {
             format: Some("quantized-mesh-1.0".to_owned()),
             source_id: Some("aws-terrarium".to_owned()),
             datum: Some(Datum::Wgs84),
+            tile_layout: None,
             attribution: Some("Mapzen".to_owned()),
             created_at: now_ms(),
         };

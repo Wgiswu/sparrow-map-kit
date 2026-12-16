@@ -360,11 +360,22 @@ async datasetImportMbtiles(path: string, title: string | null, datum: Datum | nu
 }
 },
 /**
- * 零拷贝纳管已有 `{z}/{x}/{y}.{ext}` 散文件目录为离线数据集。
+ * 快速探测散文件瓦片目录的结构（ZXY / ZYX / TMS / ArcGIS L/R/C）与推算空间范围，不写库。
  */
-async datasetImportDir(path: string, title: string | null, datum: Datum | null) : Promise<Result<DatasetInfo, AppError>> {
+async datasetPreviewDir(path: string, layout: TileDirLayout | null) : Promise<Result<DirPreviewResult, AppError>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("dataset_import_dir", { path, title, datum }) };
+    return { status: "ok", data: await TAURI_INVOKE("dataset_preview_dir", { path, layout }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * 零拷贝纳管已有散文件瓦片目录为离线数据集（兼容 ZXY / ZYX / TMS / ArcGIS L/R/C）。
+ */
+async datasetImportDir(path: string, title: string | null, datum: Datum | null, layout: TileDirLayout | null) : Promise<Result<DatasetInfo, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dataset_import_dir", { path, title, datum, layout }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -662,6 +673,10 @@ sourceId: string | null;
  */
 datum: Datum | null; 
 /**
+ * 散文件瓦片目录结构（`None` 视为标准 `Zxy`；MBTiles / 地形集为 `None`）
+ */
+tileLayout?: TileDirLayout | null; 
+/**
  * 版权声明
  */
 attribution: string | null; 
@@ -729,6 +744,50 @@ export type DemEncoding =
  * Mapbox Terrain-RGB 编码：`h = -10000 + (R * 65536 + G * 256 + B) * 0.1`（米）
  */
 "mapboxRgb"
+/**
+ * 快速导入前预览结果（供导入弹窗即时展示识别到的结构与推算经纬度范围）。
+ */
+export type DirPreviewResult = { 
+/**
+ * 生效的目录结构布局
+ */
+layout: TileDirLayout; 
+/**
+ * 自动识别说明
+ */
+detectionNote: string; 
+/**
+ * 最小级别
+ */
+minZoom: number | null; 
+/**
+ * 最大级别
+ */
+maxZoom: number | null; 
+/**
+ * 扫描/抽样到的瓦片数量
+ */
+sampleTileCount: number; 
+/**
+ * 按当前布局推算的 WGS84 范围 `[w, s, e, n]`
+ */
+bounds: [number, number, number, number] | null; 
+/**
+ * 检测到的图像格式（`png` / `jpg` / `webp` / `mixed`）
+ */
+format: string | null; 
+/**
+ * 若存在 `metadata.json` 则带出坐标系
+ */
+datum: Datum | null; 
+/**
+ * 若存在 `metadata.json` 则带出建议标题
+ */
+suggestedTitle: string | null; 
+/**
+ * 歧义或疑似行列颠倒时的友好提示
+ */
+warning: string | null }
 /**
  * 下载任务高级选项。
  */
@@ -1779,6 +1838,30 @@ export type ThemeMode =
  * 深色
  */
 "dark"
+/**
+ * 散文件瓦片目录的坐标与命名布局。
+ */
+export type TileDirLayout = 
+/**
+ * 标准 XYZ：`{z}/{x}/{y}.{ext}`
+ */
+"zxy" | 
+/**
+ * 行列互换 ZYX：`{z}/{y}/{x}.{ext}`
+ */
+"zyx" | 
+/**
+ * TMS 反向 XYZ：`{z}/{x}/{y_tms}.{ext}`（Y 轴自南向北）
+ */
+"zxyTms" | 
+/**
+ * TMS 反向 ZYX：`{z}/{y_tms}/{x}.{ext}`（Y 轴自南向北）
+ */
+"zyxTms" | 
+/**
+ * ArcGIS Server 散列缓存：`L{zz}/R{rrrrrrrr}/C{cccccccc}.{ext}`
+ */
+"arcGisExploded"
 /**
  * 瓦片输出图像格式。
  */

@@ -1,5 +1,6 @@
 //! 数据集元数据记录与查询管理。
 
+use crate::tile_layout::TileDirLayout;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use smk_core::{AppError, DatasetId, Datum, ErrorCode};
@@ -75,6 +76,9 @@ pub struct DatasetInfo {
     pub source_id: Option<String>,
     /// 大地基准
     pub datum: Option<Datum>,
+    /// 散文件瓦片目录结构（`None` 视为标准 `Zxy`；MBTiles / 地形集为 `None`）
+    #[serde(default)]
+    pub tile_layout: Option<TileDirLayout>,
     /// 版权声明
     pub attribution: Option<String>,
     /// 创建时间（Unix ms）
@@ -95,6 +99,8 @@ struct DatasetMetaBlob {
     format: Option<String>,
     source_id: Option<String>,
     datum: Option<Datum>,
+    #[serde(default)]
+    tile_layout: Option<TileDirLayout>,
     attribution: Option<String>,
 }
 
@@ -108,6 +114,7 @@ impl DatasetInfo {
             format: self.format.clone(),
             source_id: self.source_id.clone(),
             datum: self.datum,
+            tile_layout: self.tile_layout,
             attribution: self.attribution.clone(),
         };
         serde_json::to_string(&blob).map_err(AppError::internal)
@@ -130,6 +137,7 @@ impl DatasetInfo {
             format: None,
             source_id: None,
             datum: None,
+            tile_layout: None,
             attribution: None,
         });
         let exists = Path::new(&path).exists();
@@ -147,6 +155,7 @@ impl DatasetInfo {
             format: blob.format,
             source_id: blob.source_id,
             datum: blob.datum,
+            tile_layout: blob.tile_layout,
             attribution: blob.attribution,
             created_at,
         }

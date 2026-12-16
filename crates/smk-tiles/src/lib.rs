@@ -8,6 +8,7 @@ pub mod estimate;
 pub mod export;
 pub mod import;
 pub mod sources;
+pub mod tile_layout;
 pub mod zoom_spec;
 
 pub use creds::{CredStore, CredentialStatus};
@@ -25,9 +26,13 @@ pub use export::{
     MosaicExportSpec, MosaicFormat, TerrainExportCheck, TerrainExportJob, TerrainExportSpec,
     dataset_tile_zooms, export_mosaic_check, export_terrain_check, register_export_job,
 };
-pub use import::{import_directory_dataset, import_mbtiles_dataset, import_terrain_dataset};
+pub use import::{
+    import_directory_dataset, import_mbtiles_dataset, import_terrain_dataset,
+    preview_directory_dataset,
+};
 pub use sources::{
     BUILTIN, SourceAuth, SourceDef, SourceEmpty, SourceError, SourceFormat, SourceInfo, SourceKind,
     SourceLimits, SourceRegistry, SourceTestResult, UrlTemplate,
 };
+pub use tile_layout::{DirPreviewResult, DirTileResolver, TileDirLayout, preview_tile_directory};
 pub use zoom_spec::parse_zoom_spec;

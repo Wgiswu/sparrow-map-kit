@@ -730,6 +730,10 @@ impl Job for TileDownloadJob {
             format: Some(format_label),
             source_id: Some(source.id.clone()),
             datum: Some(source.datum),
+            tile_layout: match self.spec.options.storage {
+                TileStorageMode::Directory => Some(crate::tile_layout::TileDirLayout::Zxy),
+                TileStorageMode::Mbtiles => None,
+            },
             attribution: if source.attribution.is_empty() {
                 None
             } else {
@@ -892,6 +896,10 @@ impl TileDownloadJob {
             format: Some(initial_fmt),
             source_id: Some(source.id.clone()),
             datum: Some(source.datum),
+            tile_layout: match self.spec.options.storage {
+                TileStorageMode::Directory => Some(crate::tile_layout::TileDirLayout::Zxy),
+                TileStorageMode::Mbtiles => None,
+            },
             attribution: if source.attribution.is_empty() {
                 None
             } else {

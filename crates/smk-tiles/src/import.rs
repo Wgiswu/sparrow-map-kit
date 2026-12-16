@@ -2,6 +2,9 @@
 
 use crate::datasets::{DatasetInfo, DatasetKind, insert_dataset};
 use crate::dir_store::DirectoryMetadata;
+use crate::tile_layout::{
+    DirPreviewResult, TileDirLayout, preview_tile_directory, scan_tile_directory_full,
+};
 use smk_core::{AppError, Datum, ErrorCode, new_id, now_ms};
 use smk_geo::{TileCoord, tile_bounds_lnglat};
 use smk_net::sniff;
@@ -35,15 +38,6 @@ fn bbox_from_tile_range(z: u8, x0: u32, y0: u32, x1: u32, y1: u32) -> [f64; 4] {
     let nw = tile_bounds_lnglat(TileCoord { z, x: x0, y: y0 });
     let se = tile_bounds_lnglat(TileCoord { z, x: x1, y: y1 });
     [nw[0], se[1], se[2], nw[3]]
-}
-
-fn normalize_ext_label(ext: &str) -> Option<&'static str> {
-    match ext.to_ascii_lowercase().as_str() {
-        "png" => Some("png"),
-        "jpg" | "jpeg" => Some("jpg"),
-        "webp" => Some("webp"),
-        _ => None,
-    }
 }
 
 /// 零拷贝登记外部 `.mbtiles` 文件为离线数据集。
@@ -89,6 +83,7 @@ pub async fn import_mbtiles_dataset(
         format: inspected.format,
         source_id: inspected.source_id,
         datum: datum.or(inspected.datum).or(Some(Datum::Wgs84)),
+        tile_layout: None,
         attribution: inspected.attribution,
         created_at: now_ms(),
     };
@@ -170,19 +165,30 @@ fn inspect_mbtiles_sync(path: &Path) -> Result<MbtilesInspection, AppError> {
     })
 }
 
-/// 零拷贝扫描并登记已有的 `{z}/{x}/{y}.{ext}` 散文件瓦片目录为离线数据集。
+/// 快速预览散文件瓦片目录结构与推算范围（支持 ZXY / ZYX / TMS / ArcGIS L/R/C，毫秒级抽样）。
+pub async fn preview_directory_dataset(
+    dir: PathBuf,
+    layout: Option<TileDirLayout>,
+) -> Result<DirPreviewResult, AppError> {
+    tokio::task::spawn_blocking(move || preview_tile_directory(&dir, layout))
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
+}
+
+/// 零拷贝扫描并登记已有的散文件瓦片目录为离线数据集（自动兼容 ZXY / ZYX / TMS / ArcGIS L/R/C）。
 pub async fn import_directory_dataset(
     catalog: &Catalog,
     dir: PathBuf,
     title: Option<String>,
     datum: Option<Datum>,
+    layout: Option<TileDirLayout>,
 ) -> Result<DatasetInfo, AppError> {
     if !dir.is_dir() {
         return Err(AppError::new(ErrorCode::NotFound, "指定的瓦片目录不存在"));
     }
 
     let dir_clone = dir.clone();
-    let inspected = tokio::task::spawn_blocking(move || inspect_directory_sync(&dir_clone))
+    let inspected = tokio::task::spawn_blocking(move || inspect_directory_sync(&dir_clone, layout))
         .await
         .map_err(|e| AppError::internal(e.to_string()))??;
 
@@ -210,6 +216,7 @@ pub async fn import_directory_dataset(
         format: inspected.format,
         source_id: inspected.source_id,
         datum: datum.or(inspected.datum).or(Some(Datum::Wgs84)),
+        tile_layout: Some(inspected.layout),
         attribution: inspected.attribution,
         created_at: now_ms(),
     };
@@ -220,6 +227,7 @@ pub async fn import_directory_dataset(
 
 struct DirInspection {
     bytes: u64,
+    layout: TileDirLayout,
     meta_name: Option<String>,
     min_zoom: Option<u8>,
     max_zoom: Option<u8>,
@@ -230,122 +238,41 @@ struct DirInspection {
     attribution: Option<String>,
 }
 
-fn inspect_directory_sync(root: &Path) -> Result<DirInspection, AppError> {
+fn inspect_directory_sync(
+    root: &Path,
+    override_layout: Option<TileDirLayout>,
+) -> Result<DirInspection, AppError> {
     let sidecar_meta: Option<DirectoryMetadata> =
         std::fs::read_to_string(root.join("metadata.json"))
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok());
 
-    let mut zooms = BTreeSet::<u8>::new();
-    let mut formats = BTreeSet::<&'static str>::new();
-    let mut total_bytes: u64 = 0;
-    let mut tile_count: u64 = 0;
-    let mut per_zoom_bbox: std::collections::BTreeMap<u8, (u32, u32, u32, u32)> =
-        std::collections::BTreeMap::new();
-
-    let entries = std::fs::read_dir(root)
-        .map_err(|e| AppError::new(ErrorCode::Io, "读取瓦片目录失败").with_detail(e.to_string()))?;
-
-    for z_ent in entries.flatten() {
-        let z_path = z_ent.path();
-        if !z_path.is_dir() {
-            continue;
-        }
-        let Some(z_name) = z_ent.file_name().to_str().map(str::to_owned) else {
-            continue;
-        };
-        let Ok(z) = z_name.parse::<u8>() else {
-            continue;
-        };
-        if z > 22 {
-            continue;
-        }
-
-        let Ok(x_entries) = std::fs::read_dir(&z_path) else {
-            continue;
-        };
-        for x_ent in x_entries.flatten() {
-            let x_path = x_ent.path();
-            if !x_path.is_dir() {
-                continue;
-            }
-            let Some(x_name) = x_ent.file_name().to_str().map(str::to_owned) else {
-                continue;
-            };
-            let Ok(x) = x_name.parse::<u32>() else {
-                continue;
-            };
-
-            let Ok(y_entries) = std::fs::read_dir(&x_path) else {
-                continue;
-            };
-            for y_ent in y_entries.flatten() {
-                let y_path = y_ent.path();
-                let Some(ext) = y_path.extension().and_then(|e| e.to_str()) else {
-                    continue;
-                };
-                let Some(fmt) = normalize_ext_label(ext) else {
-                    continue;
-                };
-                let Some(stem) = y_path.file_stem().and_then(|s| s.to_str()) else {
-                    continue;
-                };
-                let Ok(y) = stem.parse::<u32>() else {
-                    continue;
-                };
-                if let Ok(md) = y_ent.metadata()
-                    && md.is_file()
-                {
-                    total_bytes = total_bytes.saturating_add(md.len());
-                    tile_count = tile_count.saturating_add(1);
-                    zooms.insert(z);
-                    formats.insert(fmt);
-                    per_zoom_bbox
-                        .entry(z)
-                        .and_modify(|(x0, y0, x1, y1)| {
-                            *x0 = (*x0).min(x);
-                            *y0 = (*y0).min(y);
-                            *x1 = (*x1).max(x);
-                            *y1 = (*y1).max(y);
-                        })
-                        .or_insert((x, y, x, y));
-                }
-            }
-        }
-    }
-
-    if tile_count == 0 {
-        return Err(AppError::new(
-            ErrorCode::InvalidArgument,
-            "未在该目录下找到符合 {z}/{x}/{y}.png|jpg|webp 结构的瓦片文件",
-        ));
-    }
-
-    let min_zoom = zooms.first().copied();
-    let max_zoom = zooms.last().copied();
-    let scanned_bounds = per_zoom_bbox
-        .iter()
-        .next_back()
-        .map(|(&z, &(x0, y0, x1, y1))| bbox_from_tile_range(z, x0, y0, x1, y1));
-
-    let format = match formats.len() {
+    let scan = scan_tile_directory_full(root, override_layout)?;
+    let min_zoom = scan.zooms.first().copied();
+    let max_zoom = scan.zooms.last().copied();
+    let format = match scan.formats.len() {
         0 => None,
-        1 => formats.first().map(|s| (*s).to_owned()),
+        1 => scan.formats.first().map(|s| (*s).to_owned()),
         _ => Some("mixed".to_owned()),
     };
 
+    let bounds = if override_layout.is_some() {
+        scan.bounds
+            .or_else(|| sidecar_meta.as_ref().and_then(|m| m.bounds))
+    } else {
+        sidecar_meta.as_ref().and_then(|m| m.bounds).or(scan.bounds)
+    };
+
     Ok(DirInspection {
-        bytes: total_bytes,
+        bytes: scan.total_bytes,
+        layout: scan.layout,
         meta_name: sidecar_meta
             .as_ref()
             .map(|m| m.name.trim().to_owned())
             .filter(|s| !s.is_empty()),
         min_zoom,
         max_zoom,
-        bounds: sidecar_meta
-            .as_ref()
-            .and_then(|m| m.bounds)
-            .or(scanned_bounds),
+        bounds,
         format: format.or_else(|| sidecar_meta.as_ref().map(|m| m.format.clone())),
         source_id: sidecar_meta
             .as_ref()
@@ -407,6 +334,7 @@ pub async fn import_terrain_dataset(
         format: Some(inspected.format),
         source_id: None,
         datum: Some(Datum::Wgs84),
+        tile_layout: None,
         attribution: inspected.attribution,
         created_at: now_ms(),
     };
@@ -555,10 +483,11 @@ mod tests {
         std::fs::write(root.join("10").join("843").join("387.png"), b"tile-a").expect("w1");
         std::fs::write(root.join("11").join("1686").join("774.png"), b"tile-bb").expect("w2");
 
-        let ds = import_directory_dataset(&catalog, root.clone(), None, Some(Datum::Gcj02))
+        let ds = import_directory_dataset(&catalog, root.clone(), None, Some(Datum::Gcj02), None)
             .await
             .expect("import dir");
         assert_eq!(ds.title, "my_xyz_tiles");
+        assert_eq!(ds.tile_layout, Some(TileDirLayout::Zxy));
         assert_eq!(ds.min_zoom, Some(10));
         assert_eq!(ds.max_zoom, Some(11));
         assert_eq!(ds.format.as_deref(), Some("png"));
@@ -572,6 +501,58 @@ mod tests {
             .expect("soft delete");
         assert!(get_dataset(&catalog, &ds.id).await.is_err());
         assert!(root.join("10").join("843").join("387.png").is_file());
+    }
+
+    #[tokio::test]
+    async fn import_zyx_and_arcgis_dirs_persist_layout_and_read_correctly() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let catalog = Catalog::open(&tmp.path().join("catalog.sqlite")).expect("catalog");
+
+        // 1. ZYX 目录（北京 z=12: x=3370, y=1551 → 磁盘 12/1551/3370.png）
+        let zyx_root = tmp.path().join("beijing_zyx");
+        std::fs::create_dir_all(zyx_root.join("12").join("1551")).expect("mkdir");
+        std::fs::write(zyx_root.join("12").join("1551").join("3370.png"), b"bj-zyx").expect("w");
+
+        let ds_zyx = import_directory_dataset(&catalog, zyx_root.clone(), None, None, None)
+            .await
+            .expect("import zyx");
+        assert_eq!(ds_zyx.tile_layout, Some(TileDirLayout::Zyx));
+        let reloaded = get_dataset(&catalog, &ds_zyx.id).await.expect("reload");
+        assert_eq!(reloaded.tile_layout, Some(TileDirLayout::Zyx));
+        let src = crate::export::TileDataSource::open_with_layout(
+            Path::new(&reloaded.path),
+            reloaded.format.as_deref(),
+            reloaded.tile_layout,
+        )
+        .expect("open");
+        assert_eq!(
+            src.get_tile(12, 3370, 1551).expect("get").as_deref(),
+            Some(&b"bj-zyx"[..])
+        );
+
+        // 2. ArcGIS 散列缓存目录（含 _alllayers/L12/R0000060f/C00000d2a.jpg）
+        let arc_root = tmp.path().join("arcgis_cache");
+        let arc_dir = arc_root.join("_alllayers").join("L12").join("R0000060f");
+        std::fs::create_dir_all(&arc_dir).expect("mkdir arc");
+        std::fs::write(arc_dir.join("C00000d2a.jpg"), b"bj-arc").expect("w arc");
+
+        let ds_arc = import_directory_dataset(&catalog, arc_root.clone(), None, None, None)
+            .await
+            .expect("import arcgis");
+        assert_eq!(ds_arc.tile_layout, Some(TileDirLayout::ArcGisExploded));
+        let src_arc = crate::export::TileDataSource::open_with_layout(
+            Path::new(&ds_arc.path),
+            ds_arc.format.as_deref(),
+            ds_arc.tile_layout,
+        )
+        .expect("open arc");
+        assert_eq!(
+            src_arc
+                .get_tile(12, 3370, 1551)
+                .expect("get arc")
+                .as_deref(),
+            Some(&b"bj-arc"[..])
+        );
     }
 
     #[tokio::test]

@@ -4,9 +4,10 @@ use crate::state::AppState;
 use serde::Serialize;
 use smk_core::{AppError, Datum};
 use smk_tiles::{
-    DatasetInfo, DatasetKind, dataset_tile_zooms as inspect_tile_zooms,
-    delete_dataset_with_options, get_dataset, import_directory_dataset, import_mbtiles_dataset,
-    import_terrain_dataset, list_datasets,
+    DatasetInfo, DatasetKind, DirPreviewResult, TileDirLayout,
+    dataset_tile_zooms as inspect_tile_zooms, delete_dataset_with_options, get_dataset,
+    import_directory_dataset, import_mbtiles_dataset, import_terrain_dataset, list_datasets,
+    preview_directory_dataset,
 };
 use std::path::PathBuf;
 use tauri::State;
@@ -66,7 +67,17 @@ pub async fn dataset_import_mbtiles(
     Ok(info)
 }
 
-/// 零拷贝纳管已有 `{z}/{x}/{y}.{ext}` 散文件目录为离线数据集。
+/// 快速探测散文件瓦片目录的结构（ZXY / ZYX / TMS / ArcGIS L/R/C）与推算空间范围，不写库。
+#[tauri::command]
+#[specta::specta]
+pub async fn dataset_preview_dir(
+    path: String,
+    layout: Option<TileDirLayout>,
+) -> Result<DirPreviewResult, AppError> {
+    preview_directory_dataset(PathBuf::from(path), layout).await
+}
+
+/// 零拷贝纳管已有散文件瓦片目录为离线数据集（兼容 ZXY / ZYX / TMS / ArcGIS L/R/C）。
 #[tauri::command]
 #[specta::specta]
 pub async fn dataset_import_dir(
@@ -74,8 +85,10 @@ pub async fn dataset_import_dir(
     path: String,
     title: Option<String>,
     datum: Option<Datum>,
+    layout: Option<TileDirLayout>,
 ) -> Result<DatasetInfo, AppError> {
-    let info = import_directory_dataset(&state.catalog, PathBuf::from(path), title, datum).await?;
+    let info =
+        import_directory_dataset(&state.catalog, PathBuf::from(path), title, datum, layout).await?;
     state.readers.invalidate(&info.id);
     Ok(info)
 }
