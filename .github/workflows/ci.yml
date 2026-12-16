@@ -55,7 +55,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: app/pnpm-lock.yaml
       - run: pnpm -C app install --frozen-lockfile
-      - run: pnpm -C app tauri build
+      - name: Build Windows NSIS Installer (CI check)
+        shell: pwsh
+        run: |
+          '{"bundle":{"createUpdaterArtifacts":false}}' | Out-File -FilePath ci-nosign.json -Encoding utf8NoBOM
+          pnpm -C app tauri build --config (Resolve-Path ci-nosign.json).Path
+          $code = $LASTEXITCODE
+          Remove-Item ci-nosign.json -Force -ErrorAction SilentlyContinue
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: windows-nsis-installer

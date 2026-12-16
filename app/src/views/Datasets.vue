@@ -48,6 +48,7 @@ import type {
   ServerStatus,
   TileDirLayout,
 } from '@/api/types'
+import { expandBoundsForDatum } from '@/utils/area'
 import { formatBytes } from '@/utils/format'
 import { isTransparentOverlaySource } from '@/utils/layers'
 import { smkUrl } from '@/utils/smkUrl'
@@ -541,8 +542,9 @@ async function confirmDeleteDataset(): Promise<void> {
 // ── 预览地图与叠加逻辑 ───────────────────────────────────────────
 
 function fitDatasetBounds(ds: DatasetInfo): void {
-  if (!map || !ds.bounds) return
-  const [w, s, e, n] = ds.bounds
+  const safeBounds = expandBoundsForDatum(ds.bounds, ds.datum)
+  if (!map || !safeBounds) return
+  const [w, s, e, n] = safeBounds
   const clampedW = Math.max(-180, w)
   const clampedE = Math.min(180, e)
   const clampedS = Math.max(-85, Math.min(85, s))
@@ -650,7 +652,7 @@ function syncPreviewLayers(): void {
       tileSize: 256,
       minzoom: dataset.minZoom ?? 0,
       maxzoom: dataset.maxZoom ?? 22,
-      bounds: dataset.bounds ?? undefined,
+      bounds: expandBoundsForDatum(dataset.bounds, dataset.datum),
       opacity: layer.opacity,
     })
   }

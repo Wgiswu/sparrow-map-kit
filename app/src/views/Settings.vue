@@ -47,6 +47,7 @@ const credModalSecret = ref('')
 const form = reactive({
   theme: 'light' as ThemeMode,
   closeToTray: true,
+  autoCheckUpdate: true,
   proxyMode: 'system' as ProxyMode,
   proxyUrl: '',
   userAgent: '',
@@ -65,6 +66,7 @@ function syncFromStore(): void {
   const s = settingsStore.settings
   form.theme = s.ui.theme
   form.closeToTray = s.ui.closeToTray
+  form.autoCheckUpdate = s.ui.autoCheckUpdate
   form.proxyMode = s.net.proxy.mode
   form.proxyUrl = s.net.proxy.url
   form.userAgent = s.net.userAgent
@@ -83,7 +85,12 @@ const saveDebounced = useDebounceFn(async () => {
   if (!isTauriRuntime()) {
     settingsStore.settings = {
       ...settingsStore.settings,
-      ui: { ...settingsStore.settings.ui, theme: form.theme, closeToTray: form.closeToTray },
+      ui: {
+        ...settingsStore.settings.ui,
+        theme: form.theme,
+        closeToTray: form.closeToTray,
+        autoCheckUpdate: form.autoCheckUpdate,
+      },
       download: {
         ...settingsStore.settings.download,
         maxRunningTasks: form.maxRunningTasks,
@@ -100,7 +107,11 @@ const saveDebounced = useDebounceFn(async () => {
     return
   }
   const ok = await settingsStore.patch({
-    ui: { theme: form.theme, closeToTray: form.closeToTray },
+    ui: {
+      theme: form.theme,
+      closeToTray: form.closeToTray,
+      autoCheckUpdate: form.autoCheckUpdate,
+    },
     net: {
       proxy: { mode: form.proxyMode, url: form.proxyUrl },
       userAgent: form.userAgent,
@@ -285,6 +296,14 @@ onMounted(async () => {
               <NSpace align="center">
                 <NSwitch v-model:value="form.closeToTray" />
                 <NText depth="3">{{ form.closeToTray ? '最小化到系统托盘' : '直接退出程序' }}</NText>
+              </NSpace>
+            </NFormItem>
+            <NFormItem label="自动检查更新">
+              <NSpace align="center">
+                <NSwitch v-model:value="form.autoCheckUpdate" />
+                <NText depth="3">
+                  {{ form.autoCheckUpdate ? '启动时后台静默检查新版本（有新版时提示）' : '仅在「关于」页面手动检查' }}
+                </NText>
               </NSpace>
             </NFormItem>
           </NForm>

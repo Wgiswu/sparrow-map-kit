@@ -13,6 +13,7 @@ import {
   allFallbackRegions,
   buildBboxAreaSpec,
   buildGlobalAreaSpec,
+  regionItemDatum,
 } from '@/data/chinaRegions'
 import { useMapStore } from '@/stores/map'
 import SmkIcon from '@/components/common/SmkIcon.vue'
@@ -237,11 +238,11 @@ async function pickSearchMatch(item: RegionItem): Promise<void> {
     }
     selectedDistrict.value = item.adcode
   }
-  mapStore.requestFocusBbox(item.bbox)
+  mapStore.requestFocusBbox(item.bbox, regionItemDatum(item))
 }
 
 function locateSelected(): void {
-  mapStore.requestFocusBbox(selectedItem.value.bbox)
+  mapStore.requestFocusBbox(selectedItem.value.bbox, regionItemDatum(selectedItem.value))
 }
 
 async function applyAsDownloadArea(): Promise<void> {
@@ -277,7 +278,7 @@ async function applyAsDownloadArea(): Promise<void> {
       selected: true,
     }
     mapStore.setActiveArea(areaItem)
-    mapStore.requestFocusBbox(item.bbox)
+    mapStore.pendingFocusArea = areaItem
     notifySuccess(`已设为下载区域：${areaItem.label}`)
     emit('applied')
   } catch (e) {
@@ -430,7 +431,11 @@ async function applyAsDownloadArea(): Promise<void> {
             {{ breadcrumb }}
           </div>
           <div class="smk-mono" style="font-size: 11px; color: var(--smk-text-3); margin-top: 2px">
-            代码 {{ selectedItem.adcode }} · WGS84
+            {{
+              selectedItem.adcode === 'global'
+                ? '全球 · WGS84'
+                : `代码 ${selectedItem.adcode} · 自动对齐底图 (${mapStore.displayDatum})`
+            }}
           </div>
         </div>
         <NTag size="tiny" :bordered="false" type="primary">

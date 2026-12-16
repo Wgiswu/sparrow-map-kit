@@ -2,11 +2,18 @@ import { onUnmounted } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { isTauriRuntime } from '@/api/invoke'
 import { useTaskStore } from '@/stores/tasks'
+import { useUpdaterStore } from '@/stores/updater'
 import { notifyInfo } from '@/api/error'
-import type { TaskLog, TaskProgress, TaskStateChanged } from '@/api/types'
+import type {
+  TaskLog,
+  TaskProgress,
+  TaskStateChanged,
+  UpdateProgressPayload,
+} from '@/api/types'
 
 export function useTaskEvents(): void {
   const taskStore = useTaskStore()
+  const updaterStore = useUpdaterStore()
   const unlisteners: UnlistenFn[] = []
 
   if (!isTauriRuntime()) {
@@ -27,6 +34,11 @@ export function useTaskEvents(): void {
     unlisteners.push(
       await listen<TaskLog>('task-log-event', (ev) => {
         taskStore.applyLog(ev.payload)
+      }),
+    )
+    unlisteners.push(
+      await listen<UpdateProgressPayload>('update-progress-event', (ev) => {
+        updaterStore.applyProgress(ev.payload)
       }),
     )
     unlisteners.push(

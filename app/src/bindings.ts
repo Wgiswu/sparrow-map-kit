@@ -518,6 +518,28 @@ async proxyTest(url: string | null) : Promise<Result<ProxyTestResult, AppError>>
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * 检查 GitHub Releases 是否存在已签名的新版本。
+ */
+async updateCheck() : Promise<Result<UpdateCheckResult, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_check") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * 下载并校验新版安装包，随后静默启动安装程序并自动重启应用。
+ */
+async updateDownloadAndInstall() : Promise<Result<null, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_download_and_install") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -527,11 +549,13 @@ async proxyTest(url: string | null) : Promise<Result<ProxyTestResult, AppError>>
 export const events = __makeEvents__<{
 taskLogEvent: TaskLogEvent,
 taskProgressEvent: TaskProgressEvent,
-taskStateEvent: TaskStateEvent
+taskStateEvent: TaskStateEvent,
+updateProgressEvent: UpdateProgressEvent
 }>({
 taskLogEvent: "task-log-event",
 taskProgressEvent: "task-progress-event",
-taskStateEvent: "task-state-event"
+taskStateEvent: "task-state-event",
+updateProgressEvent: "update-progress-event"
 })
 
 /** user-defined constants **/
@@ -1263,11 +1287,11 @@ name: string;
  */
 level: string; 
 /**
- * 中心点 `[lng, lat]`（WGS84）
+ * 中心点 `[lng, lat]`（GCJ-02，与 DataV GeoAtlas 一致）
  */
 center: [number, number]; 
 /**
- * 外包框 `[minLng, minLat, maxLng, maxLat]`（WGS84）
+ * 外包框 `[minLng, minLat, maxLng, maxLat]`（GCJ-02，与 DataV GeoAtlas 一致）
  */
 bbox: [number, number, number, number]; 
 /**
@@ -1962,6 +1986,54 @@ trayHintShown: boolean;
  * 自动检查更新
  */
 autoCheckUpdate: boolean }
+/**
+ * 检查更新返回结果。
+ */
+export type UpdateCheckResult = { 
+/**
+ * 是否存在可更新的新版本
+ */
+available: boolean; 
+/**
+ * 当前运行版本号
+ */
+currentVersion: string; 
+/**
+ * 远程最新版本号
+ */
+version: string | null; 
+/**
+ * 更新说明（来自 `latest.json` 的 `notes` 字段）
+ */
+notes: string | null; 
+/**
+ * 发布时间（ISO-8601 字符串）
+ */
+pubDate: string | null; 
+/**
+ * 安装包下载地址（用于展示或异常回退）
+ */
+downloadUrl: string | null }
+/**
+ * 在线更新进度事件。
+ */
+export type UpdateProgressEvent = UpdateProgressPayload
+/**
+ * 在线更新下载与安装进度载荷。
+ */
+export type UpdateProgressPayload = { 
+/**
+ * 阶段：`downloading` / `verifying` / `installing`
+ */
+stage: string; 
+/**
+ * 已下载字节数
+ */
+downloadedBytes: number; 
+/**
+ * 总字节数（未知时为 `None`）
+ */
+totalBytes: number | null }
 /**
  * 区域校验结果报告。
  */

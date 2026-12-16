@@ -24,5 +24,6 @@ declare module 'vue' {
     StatusBar: typeof import('./components/map/StatusBar.vue')['default']
     TaskConfigPanel: typeof import('./components/map/TaskConfigPanel.vue')['default']
     TitleBar: typeof import('./components/common/TitleBar.vue')['default']
+    UpdateModal: typeof import('./components/common/UpdateModal.vue')['default']
   }
 }

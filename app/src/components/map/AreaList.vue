@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { NButton, NInput, NInputNumber, NSwitch, NTag, NText } from 'naive-ui'
 import { useMapStore } from '@/stores/map'
-import { computeAreaBbox, countVertices, type AreaItem } from '@/utils/area'
+import { computeAreaBbox, convertBbox, countVertices, type AreaItem } from '@/utils/area'
 import SmkIcon from '@/components/common/SmkIcon.vue'
 
 const emit = defineEmits<{
@@ -16,8 +16,9 @@ const area = computed(() => mapStore.activeArea)
 
 const bboxText = computed(() => {
   if (!area.value) return ''
-  const b = computeAreaBbox(area.value.geometry)
-  if (!b) return '--'
+  const raw = computeAreaBbox(area.value.geometry)
+  if (!raw) return '--'
+  const b = convertBbox(raw, area.value.datum, mapStore.displayDatum)
   return `${b[0].toFixed(3)}, ${b[1].toFixed(3)} → ${b[2].toFixed(3)}, ${b[3].toFixed(3)}`
 })
 </script>

@@ -1,4 +1,13 @@
-import type { AreaSpec, RegionItem } from '@/api/types'
+import type { AreaSpec, Datum, RegionItem } from '@/api/types'
+
+/**
+ * 判断行政区划节点的原生坐标基准：
+ * - 全球范围 (`global`) 使用标准 WGS84；
+ * - 中国行政区划（来自阿里云 DataV GeoAtlas / 同源离线索引）原生为 GCJ-02。
+ */
+export function regionItemDatum(item: Pick<RegionItem, 'adcode'>): Datum {
+  return item.adcode === 'global' ? 'WGS84' : 'GCJ02'
+}
 
 export const GLOBAL_REGION: RegionItem = {
   adcode: 'global',
@@ -191,7 +200,7 @@ export function buildBboxAreaSpec(item: RegionItem, suffix = ''): AreaSpec {
         ],
       ],
     },
-    datum: 'WGS84',
+    datum: 'GCJ02',
     bufferTiles: 0,
     label: suffix ? `${item.name}${suffix}` : item.name,
   }

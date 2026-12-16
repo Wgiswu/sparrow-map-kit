@@ -34,7 +34,7 @@ import {
   buildBboxAreaSpec,
   buildGlobalAreaSpec,
 } from '@/data/chinaRegions'
-import { countVertices, mergeAreasToSpec, type AreaItem } from '@/utils/area'
+import { countVertices, mergeAreasToSpec, normalizeDatum, type AreaItem } from '@/utils/area'
 import SmkIcon from '@/components/common/SmkIcon.vue'
 import EstimateTable from './EstimateTable.vue'
 import RegionPicker from './RegionPicker.vue'
@@ -101,8 +101,19 @@ const activeAreaMeta = computed(() => {
   if (!a) return ''
   const pts = countVertices(a.geometry)
   const buf = a.bufferTiles > 0 ? ` · 外扩 +${a.bufferTiles}` : ''
-  return `${a.datum} · ${pts} 顶点${buf}`
+  const datumLabel =
+    normalizeDatum(a.datum) === normalizeDatum(mapStore.displayDatum)
+      ? a.datum
+      : `${a.datum} → ${mapStore.displayDatum}`
+  return `${datumLabel} · ${pts} 顶点${buf}`
 })
+
+const areaDatumOptions = [
+  { label: 'WGS84（国际 GPS / 标准 GeoJSON）', value: 'WGS84' },
+  { label: 'GCJ02（国测局 / 高德 / DataV）', value: 'GCJ02' },
+  { label: 'CGCS2000（天地图 / 国家 2000）', value: 'CGCS2000' },
+  { label: 'BD09（百度坐标）', value: 'BD09' },
+]
 
 async function quickSelectPreset(scope: 'global' | 'china'): Promise<void> {
   quickApplying.value = scope
@@ -118,7 +129,7 @@ async function quickSelectPreset(scope: 'global' | 'china'): Promise<void> {
         visible: true,
         selected: true,
       })
-      mapStore.requestFocusBbox(GLOBAL_REGION.bbox)
+      mapStore.requestFocusBbox(GLOBAL_REGION.bbox, 'WGS84')
       regionDrawerOpen.value = false
       notifySuccess('已设为下载区域：全球范围')
       return
@@ -144,7 +155,7 @@ async function quickSelectPreset(scope: 'global' | 'china'): Promise<void> {
       visible: true,
       selected: true,
     })
-    mapStore.requestFocusBbox(CHINA_REGION.bbox)
+    mapStore.requestFocusBbox(CHINA_REGION.bbox, spec.datum)
     regionDrawerOpen.value = false
     notifySuccess(`已设为下载区域：${spec.label ?? '中国全境'}`)
   } catch (e) {
@@ -501,6 +512,14 @@ async function submitTasks(startImmediately: boolean): Promise<void> {
             <div class="smk-prop-row">
               <span class="smk-prop-label">名称</span>
               <NInput v-model:value="mapStore.activeArea.label" size="small" />
+            </div>
+            <div class="smk-prop-row">
+              <span class="smk-prop-label">源基准</span>
+              <NSelect
+                v-model:value="mapStore.activeArea.datum"
+                size="small"
+                :options="areaDatumOptions"
+              />
             </div>
             <div class="smk-prop-row">
               <span class="smk-prop-label">外扩</span>

@@ -12,6 +12,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useSettingsStore } from '@/stores/settings'
 import { useSourcesStore } from '@/stores/sources'
 import { useTaskStore } from '@/stores/tasks'
+import { useUpdaterStore } from '@/stores/updater'
 import { useTaskEvents } from '@/composables/useTaskEvents'
 import { isTauriRuntime } from '@/api/invoke'
 import { logFrontend } from '@/api/system'
@@ -19,10 +20,12 @@ import { darkThemeOverrides, lightThemeOverrides } from '@/styles/theme'
 import SmkIcon from '@/components/common/SmkIcon.vue'
 import StartupSplash from '@/components/common/StartupSplash.vue'
 import TitleBar from '@/components/common/TitleBar.vue'
+import UpdateModal from '@/components/common/UpdateModal.vue'
 
 const settingsStore = useSettingsStore()
 const sourcesStore = useSourcesStore()
 const taskStore = useTaskStore()
+const updaterStore = useUpdaterStore()
 
 useTaskEvents()
 
@@ -62,6 +65,12 @@ onMounted(async () => {
   await Promise.allSettled([sourcesStore.refresh(), taskStore.refresh()])
   bootStatus.value = '引擎就绪，正在进入工作台'
   bootReady.value = true
+
+  if (settingsStore.settings.ui.autoCheckUpdate) {
+    setTimeout(() => {
+      void updaterStore.check({ silent: true })
+    }, 3500)
+  }
 
   try {
     await logFrontend('info', 'startup: ui_ready')
@@ -143,6 +152,7 @@ onMounted(async () => {
             :status-text="bootStatus"
             @done="splashVisible = false"
           />
+          <UpdateModal />
         </NDialogProvider>
       </NNotificationProvider>
     </NMessageProvider>

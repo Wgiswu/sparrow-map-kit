@@ -92,7 +92,7 @@ async function applyRegion(item: RegionItem): Promise<void> {
       spec = buildBboxAreaSpec(item)
     }
 
-    mapStore.setActiveArea({
+    const areaItem = {
       id: `region-${item.adcode}-${Date.now()}`,
       label: spec.label ?? item.name,
       datum: spec.datum,
@@ -100,8 +100,9 @@ async function applyRegion(item: RegionItem): Promise<void> {
       bufferTiles: 0,
       visible: true,
       selected: true,
-    })
-    mapStore.requestFocusBbox(item.bbox)
+    }
+    mapStore.setActiveArea(areaItem)
+    mapStore.pendingFocusArea = areaItem
     query.value = ''
     focused.value = false
     notifySuccess(`已设为下载区域：${spec.label ?? item.name}`)

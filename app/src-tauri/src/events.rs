@@ -26,6 +26,22 @@ pub struct TaskStateEvent(pub TaskStateChanged);
 #[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
 pub struct TaskLogEvent(pub TaskLog);
 
+/// 在线更新下载与安装进度载荷。
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgressPayload {
+    /// 阶段：`downloading` / `verifying` / `installing`
+    pub stage: String,
+    /// 已下载字节数
+    pub downloaded_bytes: u64,
+    /// 总字节数（未知时为 `None`）
+    pub total_bytes: Option<u64>,
+}
+
+/// 在线更新进度事件。
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+pub struct UpdateProgressEvent(pub UpdateProgressPayload);
+
 struct LogRateBucket {
     window_start: Instant,
     sent: u32,

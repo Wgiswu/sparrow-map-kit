@@ -108,6 +108,21 @@ export interface SystemStats {
   netTxBps: number
 }
 
+export interface UpdateCheckResult {
+  available: boolean
+  currentVersion: string
+  version: string | null
+  notes: string | null
+  pubDate: string | null
+  downloadUrl: string | null
+}
+
+export interface UpdateProgressPayload {
+  stage: 'downloading' | 'verifying' | 'installing' | string
+  downloadedBytes: number
+  totalBytes: number | null
+}
+
 export interface SourceInfo {
   id: string
   name: string

@@ -117,7 +117,7 @@ async function handleImportFile(): Promise<void> {
     }
     mapStore.setActiveArea(item)
     const bbox = computeAreaBbox(item.geometry)
-    if (bbox) mapStore.requestFocusBbox(bbox)
+    if (bbox) mapStore.requestFocusBbox(bbox, item.datum)
     notifySuccess(
       areas.length > 1
         ? `已将 ${areas.length} 个要素合并设为当前下载区域`
@@ -154,7 +154,7 @@ function submitBbox(): void {
       selected: true,
     }
     mapStore.setActiveArea(item)
-    mapStore.requestFocusBbox(focusBbox)
+    mapStore.requestFocusBbox(focusBbox, item.datum)
     bboxModalOpen.value = false
     notifySuccess(`已设为当前下载区域：${item.label}`)
   } catch (e) {
@@ -357,7 +357,12 @@ async function copyGeoJson(text: string): Promise<void> {
       </template>
     </NModal>
 
-    <NModal v-model:show="geojsonModalOpen" preset="card" title="当前区域 GeoJSON" style="width: 560px">
+    <NModal
+      v-model:show="geojsonModalOpen"
+      preset="card"
+      :title="`当前区域 GeoJSON（${mapStore.displayDatum}）`"
+      style="width: 560px"
+    >
       <NSpace vertical>
         <pre
           class="smk-mono"

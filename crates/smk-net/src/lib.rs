@@ -10,7 +10,10 @@ pub mod sniff;
 pub use aimd::{Aimd, Kind as AimdKind};
 pub use error::NetError;
 pub use guard::{DomainGuard, RateLimitAction, RiskSignal, SafeSpeedController, provider_key};
-pub use http_pool::{FetchOutcome, HttpPool, ProxyTestResult, retry_fetch, retry_fetch_observed};
+pub use http_pool::{
+    FetchOutcome, HttpPool, ProxyTestResult, resolve_effective_proxy_url, retry_fetch,
+    retry_fetch_observed,
+};
 pub use limiter::{DynamicLimiter, DynamicPermit, HostLimiter, SourceRateLimiter};
 pub use smk_core::redact_url;
 pub use sniff::{ImgFmt, sniff};

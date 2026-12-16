@@ -479,6 +479,23 @@ fn build_client(settings: &Settings) -> Result<Client, NetError> {
     Ok(builder.build()?)
 }
 
+/// 根据应用代理设置解析当前生效的代理 URL（供 HTTP 连接池与自动更新器复用）。
+#[must_use]
+pub fn resolve_effective_proxy_url(settings: &Settings) -> Option<String> {
+    match settings.net.proxy.mode {
+        ProxyMode::None => None,
+        ProxyMode::System => detect_windows_system_proxy(),
+        ProxyMode::Http | ProxyMode::Socks5 => {
+            let u = settings.net.proxy.url.trim();
+            if u.is_empty() {
+                None
+            } else {
+                Some(u.to_owned())
+            }
+        }
+    }
+}
+
 #[cfg(target_os = "windows")]
 fn detect_windows_system_proxy() -> Option<String> {
     use winreg::RegKey;

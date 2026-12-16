@@ -16,10 +16,12 @@ import type { AppInfo, SystemStats } from '@/api/types'
 import { formatBytes } from '@/utils/format'
 import { smkUrl } from '@/utils/smkUrl'
 import { zhCN } from '@/locales/zh-CN'
+import { useUpdaterStore } from '@/stores/updater'
 import appIconUrl from '@/assets/app-icon.png'
 import SmkIcon from '@/components/common/SmkIcon.vue'
 
 const isDev = import.meta.env.DEV
+const updater = useUpdaterStore()
 const info = ref<AppInfo | null>(null)
 const stats = ref<SystemStats | null>(null)
 const spikeRunning = ref(false)
@@ -113,10 +115,32 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <NButton size="small" secondary @click="loadInfo">
-          <template #icon><SmkIcon name="refresh" :size="14" /></template>
-          刷新状态
-        </NButton>
+        <NSpace :size="8">
+          <NButton
+            v-if="updater.hasUpdate && updater.info?.version"
+            size="small"
+            type="primary"
+            @click="updater.openModal()"
+          >
+            <template #icon><SmkIcon name="download" :size="14" /></template>
+            更新至 v{{ updater.info.version }}
+          </NButton>
+          <NButton
+            v-else
+            size="small"
+            type="primary"
+            secondary
+            :loading="updater.status === 'checking'"
+            @click="updater.check({ silent: false })"
+          >
+            <template #icon><SmkIcon name="download" :size="14" /></template>
+            检查更新
+          </NButton>
+          <NButton size="small" secondary @click="loadInfo">
+            <template #icon><SmkIcon name="refresh" :size="14" /></template>
+            刷新状态
+          </NButton>
+        </NSpace>
       </div>
 
       <!-- 遥测数据卡片 -->

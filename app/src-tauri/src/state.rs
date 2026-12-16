@@ -9,8 +9,10 @@ use smk_serve::{LocalTileServer, ProtocolRouter, TileReaders};
 use smk_store::{AppPaths, Catalog};
 use smk_tiles::{CredStore, EstimateCache, SourceRegistry};
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use sysinfo::{Networks, System};
-use tokio::sync::watch;
+use tauri_plugin_updater::Update;
+use tokio::sync::{Mutex as AsyncMutex, watch};
 use tracing_appender::non_blocking::WorkerGuard;
 
 /// Tauri 托管的共享应用状态。
@@ -45,4 +47,8 @@ pub struct AppState {
     pub sys: Mutex<(System, Networks)>,
     /// 非阻塞日志后台线程守卫
     pub log_guard: Mutex<Option<WorkerGuard>>,
+    /// 最近一次检查到的待安装更新对象
+    pub pending_update: AsyncMutex<Option<Update>>,
+    /// 防止并发重复触发更新下载与安装
+    pub update_in_progress: AtomicBool,
 }

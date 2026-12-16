@@ -23,7 +23,7 @@ function toGcoordCrs(datum: Datum): CRSTypes {
   }
 }
 
-function normalizeDatum(datum: Datum): 'WGS84' | 'GCJ02' | 'BD09' {
+export function normalizeDatum(datum: Datum): 'WGS84' | 'GCJ02' | 'BD09' {
   return datum === 'CGCS2000' ? 'WGS84' : datum
 }
 
@@ -33,6 +33,62 @@ export function convertPoint(pt: [number, number], from: Datum, to: Datum): [num
   }
   const out = gcoord.transform([pt[0], pt[1]], toGcoordCrs(from), toGcoordCrs(to))
   return [out[0] ?? pt[0], out[1] ?? pt[1]]
+}
+
+export function convertBbox(
+  bbox: [number, number, number, number],
+  from: Datum,
+  to: Datum,
+): [number, number, number, number] {
+  const [w, s, e, n] = bbox
+  if (e - w >= 350 || normalizeDatum(from) === normalizeDatum(to)) {
+    return [w, s, e, n]
+  }
+  const corners: [number, number][] = [
+    [w, s],
+    [e, s],
+    [e, n],
+    [w, n],
+  ]
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const pt of corners) {
+    const [cx, cy] = convertPoint(pt, from, to)
+    if (cx < minX) minX = cx
+    if (cy < minY) minY = cy
+    if (cx > maxX) maxX = cx
+    if (cy > maxY) maxY = cy
+  }
+  return [
+    Math.max(-180, Math.min(180, minX)),
+    Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, minY)),
+    Math.max(-180, Math.min(180, maxX)),
+    Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, maxY)),
+  ]
+}
+
+/**
+ * 为 MapLibre 离线瓦片源计算安全的 `bounds`：
+ * 下载产物写入的 `bounds` 为 WGS84，而 GCJ02/BD09 瓦片实际落在偏移后的瓦片格网上；
+ * 取原范围与偏移后范围的并集，可避免高缩放级别下边缘 300–500m 瓦片被 MapLibre 提前裁剪。
+ */
+export function expandBoundsForDatum(
+  bounds: [number, number, number, number] | null | undefined,
+  datum: Datum | null | undefined,
+): [number, number, number, number] | undefined {
+  if (!bounds) return undefined
+  if (!datum || normalizeDatum(datum) === 'WGS84' || bounds[2] - bounds[0] >= 350) {
+    return bounds
+  }
+  const shifted = convertBbox(bounds, 'WGS84', datum)
+  return [
+    Math.min(bounds[0], shifted[0]),
+    Math.min(bounds[1], shifted[1]),
+    Math.max(bounds[2], shifted[2]),
+    Math.max(bounds[3], shifted[3]),
+  ]
 }
 
 export function convertMultiPolygon(

@@ -6,6 +6,7 @@ import {
   allFallbackRegions,
   buildBboxAreaSpec,
   buildGlobalAreaSpec,
+  regionItemDatum,
 } from '@/data/chinaRegions'
 
 describe('chinaRegions offline catalog', () => {
@@ -32,8 +33,11 @@ describe('chinaRegions offline catalog', () => {
     expect(buildBboxAreaSpec(GLOBAL_REGION).geometry.polygons).toHaveLength(1)
   })
 
-  it('builds closed 5-point bbox polygon for China', () => {
+  it('builds closed 5-point GCJ02 bbox polygon for China and preserves WGS84 for global', () => {
+    expect(regionItemDatum(GLOBAL_REGION)).toBe('WGS84')
+    expect(regionItemDatum(CHINA_REGION)).toBe('GCJ02')
     const spec = buildBboxAreaSpec(CHINA_REGION, ' · 外包矩形')
+    expect(spec.datum).toBe('GCJ02')
     expect(spec.label).toBe('中国全境 · 外包矩形')
     const ring = spec.geometry.polygons[0]?.[0]
     expect(ring).toHaveLength(5)

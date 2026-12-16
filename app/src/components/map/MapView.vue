@@ -9,7 +9,14 @@ import { useSourcesStore } from '@/stores/sources'
 import { useSettingsStore } from '@/stores/settings'
 import { isTauriRuntime } from '@/api/invoke'
 import { smkUrl } from '@/utils/smkUrl'
-import { areaToGeoJsonFeatures, computeAreaBbox, type AreaItem } from '@/utils/area'
+import {
+  areaToGeoJsonFeatures,
+  computeAreaBbox,
+  convertBbox,
+  convertPoint,
+  type AreaItem,
+} from '@/utils/area'
+import type { Datum } from '@/api/types'
 import { tileOf } from '@/utils/tile'
 import type { DrawMode } from './DrawToolbar.vue'
 
@@ -240,10 +247,10 @@ function safePadding(base: { top: number; bottom: number; left: number; right: n
   }
 }
 
-function zoomToBbox(bbox: [number, number, number, number]): void {
+function zoomToBbox(bbox: [number, number, number, number], datum: Datum = 'WGS84'): void {
   if (!map) return
-  const [w, s, e, n] = bbox
-  const isGlobal = e - w >= 350
+  const [rawW, , rawE] = bbox
+  const isGlobal = rawE - rawW >= 350
   if (isGlobal) {
     map.fitBounds(
       [
@@ -259,6 +266,7 @@ function zoomToBbox(bbox: [number, number, number, number]): void {
     )
     return
   }
+  const [w, s, e, n] = convertBbox(bbox, datum, mapStore.displayDatum)
   map.fitBounds(
     [
       [w, s],
@@ -277,7 +285,7 @@ function zoomToBbox(bbox: [number, number, number, number]): void {
 function resetView(): void {
   if (!map) return
   map.easeTo({
-    center: DEFAULT_CENTER,
+    center: convertPoint(DEFAULT_CENTER, 'GCJ02', mapStore.displayDatum),
     zoom: DEFAULT_ZOOM,
     bearing: 0,
     pitch: 0,
@@ -288,7 +296,7 @@ function resetView(): void {
 function zoomToArea(area: AreaItem): void {
   const bbox = computeAreaBbox(area.geometry)
   if (!bbox) return
-  zoomToBbox(bbox)
+  zoomToBbox(bbox, area.datum)
 }
 
 function deleteSelectedDrawFeatures(): void {
@@ -328,6 +336,26 @@ watch(
   { deep: true },
 )
 
+let settledSourceId: string | null = mapStore.baseSourceId
+let settledDatum: Datum = mapStore.displayDatum
+
+watch(
+  [() => mapStore.baseSourceId, () => mapStore.displayDatum],
+  ([nextSourceId, nextDatum]) => {
+    const prevSourceId = settledSourceId
+    const prevDatum = settledDatum
+    settledSourceId = nextSourceId
+    settledDatum = nextDatum
+    if (!map || !mapReady) return
+    // 仅在用户主动切换不同基准底图时平移视口中心，避免首屏异步加载图源时产生视口跳动
+    if (prevSourceId !== nextSourceId && prevDatum !== nextDatum) {
+      const c = map.getCenter()
+      const shifted = convertPoint([c.lng, c.lat], prevDatum, nextDatum)
+      map.jumpTo({ center: shifted })
+    }
+  },
+)
+
 watch(
   [() => mapStore.activeArea, () => mapStore.displayDatum],
   () => syncAreasLayer(),
@@ -350,9 +378,9 @@ watch(
 
 watch(
   () => mapStore.pendingFocusBbox,
-  (bbox) => {
-    if (bbox) {
-      zoomToBbox(bbox)
+  (req) => {
+    if (req) {
+      zoomToBbox(req.bbox, req.datum)
       mapStore.pendingFocusBbox = null
     }
   },
@@ -545,7 +573,7 @@ onMounted(() => {
       zoomToArea(mapStore.pendingFocusArea)
       mapStore.pendingFocusArea = null
     } else if (mapStore.pendingFocusBbox) {
-      zoomToBbox(mapStore.pendingFocusBbox)
+      zoomToBbox(mapStore.pendingFocusBbox.bbox, mapStore.pendingFocusBbox.datum)
       mapStore.pendingFocusBbox = null
     }
 

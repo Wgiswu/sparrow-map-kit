@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildBbox0360Geometry, convertMultiPolygon, mergeAreasToSpec } from '../area'
+import {
+  areaToGeoJsonFeatures,
+  buildBbox0360Geometry,
+  convertBbox,
+  convertMultiPolygon,
+  expandBoundsForDatum,
+  mergeAreasToSpec,
+} from '../area'
 
 describe('area utils', () => {
   it('converts datum and merges areas to target datum', () => {
@@ -108,5 +115,53 @@ describe('area utils', () => {
         endLat: 30,
       }),
     ).toThrow('截止纬度必须大于开始纬度')
+  })
+
+  it('aligns GCJ02 administrative boundaries cleanly to both GCJ02 and WGS84 basemaps', () => {
+    // 东城区前门箭楼 DataV 原生 GCJ-02 顶点
+    const qianmenGcj: [number, number] = [116.397602, 39.898674]
+    const area = {
+      id: 'region-110101',
+      label: '东城区',
+      datum: 'GCJ02' as const,
+      geometry: {
+        polygons: [
+          [
+            [
+              qianmenGcj,
+              [116.418757, 39.898674] as [number, number],
+              [116.418757, 39.917544] as [number, number],
+              [116.397602, 39.917544] as [number, number],
+              qianmenGcj,
+            ],
+          ],
+        ],
+      },
+      bufferTiles: 0,
+      visible: true,
+      selected: true,
+    }
+
+    // 在 GCJ02 底图上零转换、不产生二次偏移
+    const onGcj = areaToGeoJsonFeatures(area, 'GCJ02')
+    expect(onGcj[0]?.geometry.coordinates[0]?.[0]).toEqual(qianmenGcj)
+
+    // 在 WGS84 / CGCS2000 底图上准确反算回真实 WGS84 坐标 (~116.3914, 39.8973)
+    const onWgs = areaToGeoJsonFeatures(area, 'WGS84')
+    const ptWgs = onWgs[0]?.geometry.coordinates[0]?.[0]
+    expect(ptWgs).toBeDefined()
+    expect(ptWgs![0]).toBeCloseTo(116.3914, 3)
+    expect(ptWgs![1]).toBeCloseTo(39.8973, 3)
+
+    // BBOX 转换与离线 GCJ02 数据集边界扩展
+    const gcjBbox: [number, number, number, number] = [116.3976, 39.8987, 116.4188, 39.9175]
+    const wgsBbox = convertBbox(gcjBbox, 'GCJ02', 'WGS84')
+    expect(wgsBbox[0]).toBeLessThan(gcjBbox[0] - 0.005)
+    expect(convertBbox([-180, -85, 180, 85], 'WGS84', 'GCJ02')).toEqual([-180, -85, 180, 85])
+
+    const expanded = expandBoundsForDatum(wgsBbox, 'GCJ02')
+    expect(expanded).toBeDefined()
+    expect(expanded![0]).toBeLessThanOrEqual(wgsBbox[0])
+    expect(expanded![2]).toBeGreaterThanOrEqual(gcjBbox[2] - 1e-4)
   })
 })

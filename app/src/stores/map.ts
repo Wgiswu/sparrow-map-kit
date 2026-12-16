@@ -10,6 +10,11 @@ export interface OverlayLayerItem {
   visible: boolean
 }
 
+export interface FocusBboxRequest {
+  bbox: [number, number, number, number]
+  datum: Datum
+}
+
 export const useMapStore = defineStore('map', () => {
   const sourcesStore = useSourcesStore()
 
@@ -35,7 +40,7 @@ export const useMapStore = defineStore('map', () => {
   const cursorLngLat = ref<[number, number]>([116.397428, 39.90923])
   const currentZoom = ref<number>(11)
   const pendingFocusArea = ref<AreaItem | null>(null)
-  const pendingFocusBbox = ref<[number, number, number, number] | null>(null)
+  const pendingFocusBbox = ref<FocusBboxRequest | null>(null)
 
   const baseSource = computed(() =>
     baseSourceId.value ? sourcesStore.findById(baseSourceId.value) : undefined,
@@ -169,8 +174,14 @@ export const useMapStore = defineStore('map', () => {
     downloadSourceIds.value = downloadSourceIds.value.filter((x) => x !== id)
   }
 
-  function requestFocusBbox(bbox: [number, number, number, number]): void {
-    pendingFocusBbox.value = [...bbox] as [number, number, number, number]
+  function requestFocusBbox(
+    bbox: [number, number, number, number],
+    datum: Datum = 'WGS84',
+  ): void {
+    pendingFocusBbox.value = {
+      bbox: [...bbox] as [number, number, number, number],
+      datum,
+    }
   }
 
   return {

@@ -9,7 +9,9 @@ pub mod tray;
 pub mod window_sizing;
 
 use arc_swap::ArcSwap;
-use events::{TaskLogEvent, TaskProgressEvent, TaskStateEvent, TauriEventSink};
+use events::{
+    TaskLogEvent, TaskProgressEvent, TaskStateEvent, TauriEventSink, UpdateProgressEvent,
+};
 use parking_lot::Mutex;
 use smk_jobs::JobManager;
 use smk_net::{DomainGuard, HttpPool};
@@ -21,7 +23,7 @@ use smk_tiles::{
 };
 use state::AppState;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::time::Duration;
 use sysinfo::{Networks, System};
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -94,6 +96,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .register_asynchronous_uri_scheme_protocol("smk", move |_ctx, request, responder| {
             protocol::handle_protocol_request(proto_router.clone(), request, responder);
         })
@@ -167,6 +170,8 @@ pub fn run() {
                 local_server,
                 sys: Mutex::new((System::new(), Networks::new_with_refreshed_list())),
                 log_guard: Mutex::new(log_guard),
+                pending_update: tokio::sync::Mutex::new(None),
+                update_in_progress: AtomicBool::new(false),
             };
             app.manage(state);
 
@@ -275,11 +280,14 @@ fn build_specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::credentials::credential_status,
             commands::credentials::credential_delete,
             commands::net::proxy_test,
+            commands::updater::update_check,
+            commands::updater::update_download_and_install,
         ])
         .events(tauri_specta::collect_events![
             TaskProgressEvent,
             TaskStateEvent,
-            TaskLogEvent
+            TaskLogEvent,
+            UpdateProgressEvent
         ])
 }
 

@@ -5,6 +5,7 @@ import { NTooltip } from 'naive-ui'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isTauriRuntime } from '@/api/invoke'
 import { useTaskStore } from '@/stores/tasks'
+import { useUpdaterStore } from '@/stores/updater'
 import appIconUrl from '@/assets/app-icon.png'
 import SmkIcon from '@/components/common/SmkIcon.vue'
 
@@ -17,6 +18,7 @@ interface NavTab {
 const route = useRoute()
 const router = useRouter()
 const taskStore = useTaskStore()
+const updaterStore = useUpdaterStore()
 
 const inTauri = isTauriRuntime()
 const isMaximized = ref(false)
@@ -129,8 +131,23 @@ onBeforeUnmount(() => {
       </button>
     </nav>
 
-    <!-- 右侧：设置 / 关于 + 细线 + 原生窗口控制 -->
+    <!-- 右侧：更新提示 / 设置 / 关于 + 细线 + 原生窗口控制 -->
     <div class="smk-topbar-right" data-tauri-drag-region @dblclick.self="toggleMaximizeWindow">
+      <NTooltip v-if="updaterStore.hasUpdate && updaterStore.info?.version" trigger="hover" placement="bottom">
+        <template #trigger>
+          <button
+            type="button"
+            class="smk-update-pill"
+            aria-label="发现新版本，点击查看更新"
+            @click="updaterStore.openModal()"
+          >
+            <span class="smk-update-dot" />
+            <span class="smk-mono">v{{ updaterStore.info.version }}</span>
+          </button>
+        </template>
+        发现新版本 v{{ updaterStore.info.version }}，点击一键在线更新
+      </NTooltip>
+
       <NTooltip trigger="hover" placement="bottom">
         <template #trigger>
           <button
@@ -363,6 +380,37 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   height: 100%;
   gap: 2px;
+}
+
+.smk-update-pill {
+  height: 24px;
+  padding: 0 9px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--smk-accent-border);
+  background: var(--smk-accent-soft);
+  color: var(--smk-accent-deep);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+.smk-update-pill:hover {
+  background: var(--smk-accent-pill);
+  transform: translateY(-0.5px);
+}
+
+.smk-update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
 }
 
 .smk-top-icon-btn {

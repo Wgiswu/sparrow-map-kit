@@ -25,9 +25,9 @@ pub struct RegionItem {
     pub name: String,
     /// 层级（`country` / `province` / `city` / `district`）
     pub level: String,
-    /// 中心点 `[lng, lat]`（WGS84）
+    /// 中心点 `[lng, lat]`（GCJ-02，与 DataV GeoAtlas 一致）
     pub center: [f64; 2],
-    /// 外包框 `[minLng, minLat, maxLng, maxLat]`（WGS84）
+    /// 外包框 `[minLng, minLat, maxLng, maxLat]`（GCJ-02，与 DataV GeoAtlas 一致）
     pub bbox: [f64; 4],
     /// 下级区划数量
     pub children_num: u32,
@@ -164,7 +164,21 @@ pub async fn region_boundary(
     let url = format!("{DATAV_BASE_URL}/{file_name}");
 
     let raw = fetch_or_load_region_json(&state, &cache_dir, &file_name, &url).await?;
-    let doc: Value = serde_json::from_slice(&raw).map_err(|e| {
+    parse_datav_boundary_spec(code, &raw, bbox_only)
+}
+
+/// 解析阿里云 DataV GeoAtlas (`areas_v3/bound`) 返回的 GeoJSON 行政区边界。
+///
+/// DataV GeoAtlas 数据源自高德地图，原生坐标基准为 **GCJ-02**；
+/// 如实标记为 `Datum::Gcj02` 后：
+/// - 在 GCJ-02 底图（高德 / 谷歌地形与路网 / 腾讯 / 必应中国）上零转换原样对齐；
+/// - 在 WGS84 / CGCS2000 底图（谷歌影像 / Esri / 必应全球 / OSM / 天地图 / AWS DEM）上自动精确反算至 WGS84 对齐。
+fn parse_datav_boundary_spec(
+    code: &str,
+    raw: &[u8],
+    bbox_only: bool,
+) -> Result<AreaSpec, AppError> {
+    let doc: Value = serde_json::from_slice(raw).map_err(|e| {
         AppError::new(ErrorCode::Parse, "解析行政区边界失败").with_detail(e.to_string())
     })?;
 
@@ -229,7 +243,7 @@ pub async fn region_boundary(
         geometry: MultiPolygonDto {
             polygons: final_polygons,
         },
-        datum: Datum::Wgs84,
+        datum: Datum::Gcj02,
         buffer_tiles: 0,
         label: Some(label),
     };
@@ -388,5 +402,58 @@ fn compute_polygons_bbox(polygons: &[Vec<Vec<[f64; 2]>>]) -> Option<[f64; 4]> {
         Some([min_lng, min_lat, max_lng, max_lat])
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn datav_boundary_is_tagged_as_gcj02_and_converts_cleanly_to_wgs84() {
+        // 取自 DataV 东城区 (110101) 前门箭楼附近真实顶点（原生 GCJ-02）
+        let sample = r#"{
+          "type": "FeatureCollection",
+          "features": [{
+            "type": "Feature",
+            "properties": { "adcode": 110101, "name": "东城区" },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[
+                [116.397602, 39.898674],
+                [116.418757, 39.898674],
+                [116.418757, 39.917544],
+                [116.397602, 39.917544],
+                [116.397602, 39.898674]
+              ]]
+            }
+          }]
+        }"#
+        .as_bytes();
+
+        let spec = parse_datav_boundary_spec("110101", sample, false).expect("parse datav");
+        assert_eq!(spec.datum, Datum::Gcj02);
+        assert_eq!(spec.label.as_deref(), Some("东城区"));
+
+        // 转换至 WGS84 后，前门箭楼顶点应回到真实 WGS84 坐标 (~116.3914, 39.8973)
+        let wgs = smk_geo::convert_multipolygon(&spec.geometry, spec.datum, Datum::Wgs84);
+        let qianmen_wgs = wgs.polygons[0][0][0];
+        assert!((qianmen_wgs[0] - 116.3914).abs() < 0.001);
+        assert!((qianmen_wgs[1] - 39.8973).abs() < 0.001);
+
+        // 保持在 GCJ-02 底图上时应零偏移原样输出
+        let gcj = smk_geo::convert_multipolygon(&spec.geometry, spec.datum, Datum::Gcj02);
+        assert_eq!(gcj.polygons[0][0][0], [116.397602, 39.898674]);
+
+        // 外包矩形模式同样标记为 GCJ-02
+        let bbox_spec = parse_datav_boundary_spec("110101", sample, true).expect("parse bbox");
+        assert_eq!(bbox_spec.datum, Datum::Gcj02);
+        assert_eq!(bbox_spec.label.as_deref(), Some("东城区 · 外包矩形"));
+    }
+
+    #[test]
+    fn global_boundary_remains_wgs84() {
+        let global = build_global_area();
+        assert_eq!(global.datum, Datum::Wgs84);
     }
 }
