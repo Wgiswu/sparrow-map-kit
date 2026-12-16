@@ -11,6 +11,7 @@ app/.vite/
 
 # Local design, personal roadmap & IDE scratch
 /docs/
+/promo/
 .stitch/
 app/dummy-non-existing-folder/
 app/src-tauri/gen/schemas/

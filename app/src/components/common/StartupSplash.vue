@@ -9,7 +9,7 @@ const props = withDefaults(
   }>(),
   {
     statusText: '正在初始化地图引擎…',
-    version: 'v1.0.1',
+    version: 'v1.0.2',
   },
 )
 

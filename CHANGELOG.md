@@ -2,6 +2,11 @@
 
 All notable changes to **麻雀地图工具箱（SparrowMapKit / smk）** will be documented in this file.
 
+## [1.0.2] - 2026-12-16
+
+### Changed
+- **New Brand Logo & Desktop Icon Set**: Replaced application icons (`.ico`, `.icns`, multi-resolution `.png`, taskbar/tray icon, title bar, startup splash, About view, favicon, and README header) with the newly designed origami-sparrow & 3D contour terrain tile emblem.
+
 ## [1.0.1] - 2026-12-16
 
 ### Added

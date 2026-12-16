@@ -1,4 +1,8 @@
-# 麻雀地图工具箱（SparrowMapKit / smk）
+<p align="center">
+  <img src="app/src/assets/app-icon.png" width="116" height="116" alt="麻雀地图工具箱 Logo" />
+</p>
+
+<h1 align="center">麻雀地图工具箱（SparrowMapKit / smk）</h1>
 
 > [!IMPORTANT]
 > 本工具源码开源但**不包含、不提供、不分发任何地图瓦片或高程数据**。内置的第三方在线图源配置仅作技术示例，所有地图数据版权归原服务商所有；**仅供个人学习、科研与合规评估使用，严禁用于任何商业用途、二次分发或违反服务商条款（ToS）的批量抓取。** 使用前请务必阅读文末[免责声明与合规说明](#免责声明与合规说明)。
